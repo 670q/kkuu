@@ -14,7 +14,283 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      colleges: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          name_en: string | null
+          university_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          name_en?: string | null
+          university_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          name_en?: string | null
+          university_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "colleges_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      departments: {
+        Row: {
+          college_id: string
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          name_en: string | null
+          updated_at: string
+        }
+        Insert: {
+          college_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          name_en?: string | null
+          updated_at?: string
+        }
+        Update: {
+          college_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          name_en?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "departments_college_id_fkey"
+            columns: ["college_id"]
+            isOneToOne: false
+            referencedRelation: "colleges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      professors: {
+        Row: {
+          bio: string | null
+          created_at: string
+          department_id: string
+          difficulty_level: string | null
+          email: string | null
+          id: string
+          image_url: string | null
+          name: string
+          name_en: string | null
+          office: string | null
+          office_hours: string | null
+          rating_avg: number | null
+          rating_count: number | null
+          subjects: string[] | null
+          title: string | null
+          updated_at: string
+          would_take_again_percentage: number | null
+        }
+        Insert: {
+          bio?: string | null
+          created_at?: string
+          department_id: string
+          difficulty_level?: string | null
+          email?: string | null
+          id?: string
+          image_url?: string | null
+          name: string
+          name_en?: string | null
+          office?: string | null
+          office_hours?: string | null
+          rating_avg?: number | null
+          rating_count?: number | null
+          subjects?: string[] | null
+          title?: string | null
+          updated_at?: string
+          would_take_again_percentage?: number | null
+        }
+        Update: {
+          bio?: string | null
+          created_at?: string
+          department_id?: string
+          difficulty_level?: string | null
+          email?: string | null
+          id?: string
+          image_url?: string | null
+          name?: string
+          name_en?: string | null
+          office?: string | null
+          office_hours?: string | null
+          rating_avg?: number | null
+          rating_count?: number | null
+          subjects?: string[] | null
+          title?: string | null
+          updated_at?: string
+          would_take_again_percentage?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "professors_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+          is_admin: boolean | null
+          university_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id: string
+          is_admin?: boolean | null
+          university_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          is_admin?: boolean | null
+          university_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ratings: {
+        Row: {
+          comment: string | null
+          created_at: string
+          difficulty: number | null
+          id: string
+          is_approved: boolean | null
+          professor_id: string
+          rating: number
+          subject: string | null
+          updated_at: string
+          user_id: string
+          would_take_again: boolean | null
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          difficulty?: number | null
+          id?: string
+          is_approved?: boolean | null
+          professor_id: string
+          rating: number
+          subject?: string | null
+          updated_at?: string
+          user_id: string
+          would_take_again?: boolean | null
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          difficulty?: number | null
+          id?: string
+          is_approved?: boolean | null
+          professor_id?: string
+          rating?: number
+          subject?: string | null
+          updated_at?: string
+          user_id?: string
+          would_take_again?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ratings_professor_id_fkey"
+            columns: ["professor_id"]
+            isOneToOne: false
+            referencedRelation: "professors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      universities: {
+        Row: {
+          city: string
+          created_at: string
+          id: string
+          logo_url: string | null
+          name: string
+          name_en: string | null
+          professors_count: number | null
+          ranking: number | null
+          region: string | null
+          students_count: number | null
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          city: string
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          name: string
+          name_en?: string | null
+          professors_count?: number | null
+          ranking?: number | null
+          region?: string | null
+          students_count?: number | null
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          city?: string
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          name?: string
+          name_en?: string | null
+          professors_count?: number | null
+          ranking?: number | null
+          region?: string | null
+          students_count?: number | null
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
