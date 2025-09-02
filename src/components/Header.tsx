@@ -14,6 +14,8 @@ const Header = () => {
   const menuItems = [
     { name: 'الرئيسية', href: '/' },
     { name: 'تقييم الدكاترة', href: '/professors' },
+    { name: 'الخدمات', href: '/services' },
+    { name: 'الملخصات', href: '/summaries' },
     { name: 'حساب المعدل', href: '#gpa' },
     { name: 'الجامعات', href: '#universities' },
   ];

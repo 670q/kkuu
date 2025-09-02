@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Star, Search, Filter, ThumbsUp, MessageCircle } from 'lucide-react';
+import { Star, Search, Filter, ThumbsUp, MessageCircle, ArrowRight } from 'lucide-react';
 import professorIcon from '@/assets/professor-icon.jpg';
 
 interface Professor {
@@ -39,7 +39,7 @@ const Professors = () => {
   const [universities, setUniversities] = useState<University[]>([]);
   const [filteredProfessors, setFilteredProfessors] = useState<Professor[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedUniversity, setSelectedUniversity] = useState('');
+  const [selectedUniversity, setSelectedUniversity] = useState('all');
   const [sortBy, setSortBy] = useState('rating');
   const [loading, setLoading] = useState(true);
   
@@ -171,8 +171,18 @@ const Professors = () => {
   }
 
   return (
-    <div className="min-h-screen bg-muted/30 py-8">
+    <div className="min-h-screen bg-muted/30 py-8" dir="rtl">
       <div className="container mx-auto px-4">
+        {/* Back Button */}
+        <div className="mb-6">
+          <Link to="/">
+            <Button variant="outline" className="flex items-center gap-2">
+              <ArrowRight className="w-4 h-4" />
+              العودة للرئيسية
+            </Button>
+          </Link>
+        </div>
+
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-4">تقييم الدكاترة</h1>
           <p className="text-muted-foreground text-lg">

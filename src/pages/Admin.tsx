@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,8 @@ import {
   Check,
   X,
   Edit,
-  Trash2
+  Trash2,
+  ArrowRight
 } from 'lucide-react';
 
 interface University {
@@ -194,8 +195,18 @@ const Admin = () => {
   }
 
   return (
-    <div className="min-h-screen bg-muted/30 p-4">
+    <div className="min-h-screen bg-muted/30 p-4" dir="rtl">
       <div className="container mx-auto">
+        {/* Back Button */}
+        <div className="mb-6">
+          <Link to="/">
+            <Button variant="outline" className="flex items-center gap-2">
+              <ArrowRight className="w-4 h-4" />
+              العودة للرئيسية
+            </Button>
+          </Link>
+        </div>
+
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">لوحة الإدارة</h1>
           <p className="text-muted-foreground">إدارة الجامعات والدكاترة والتقييمات</p>
