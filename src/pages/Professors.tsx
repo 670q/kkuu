@@ -112,7 +112,7 @@ const Professors = () => {
     }
 
     // University filter
-    if (selectedUniversity) {
+    if (selectedUniversity && selectedUniversity !== 'all') {
       filtered = filtered.filter(professor =>
         professor.departments.colleges.universities.name === selectedUniversity
       );
@@ -199,7 +199,7 @@ const Professors = () => {
                   <SelectValue placeholder="اختر الجامعة" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">جميع الجامعات</SelectItem>
+                  <SelectItem value="all">جميع الجامعات</SelectItem>
                   {universities.map((university) => (
                     <SelectItem key={university.id} value={university.name}>
                       {university.name}
@@ -221,7 +221,7 @@ const Professors = () => {
 
               <Button variant="outline" onClick={() => {
                 setSearchQuery('');
-                setSelectedUniversity('');
+                setSelectedUniversity('all');
                 setSortBy('rating');
               }}>
                 <Filter className="w-4 h-4 ml-2" />
@@ -318,7 +318,7 @@ const Professors = () => {
             </p>
             <Button variant="outline" onClick={() => {
               setSearchQuery('');
-              setSelectedUniversity('');
+              setSelectedUniversity('all');
             }}>
               مسح الفلاتر
             </Button>
