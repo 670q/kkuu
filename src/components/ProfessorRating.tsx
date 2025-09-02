@@ -1,46 +1,66 @@
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Star, ThumbsUp, MessageCircle, TrendingUp } from 'lucide-react';
 import professorIcon from '@/assets/professor-icon.jpg';
 
-const sampleProfessors = [
-  {
-    id: 1,
-    name: "د. أحمد محمد العلي",
-    subject: "الرياضيات",
-    university: "جامعة الملك سعود",
-    college: "كلية العلوم",
-    rating: 4.8,
-    reviewCount: 127,
-    difficulty: "متوسط",
-    wouldTakeAgain: 92
-  },
-  {
-    id: 2,
-    name: "د. فاطمة أحمد القحطاني",
-    subject: "الفيزياء",
-    university: "جامعة الملك عبدالعزيز", 
-    college: "كلية العلوم",
-    rating: 4.6,
-    reviewCount: 89,
-    difficulty: "صعب",
-    wouldTakeAgain: 85
-  },
-  {
-    id: 3,
-    name: "د. عبدالله سعد النمر",
-    subject: "علوم الحاسب",
-    university: "جامعة الملك فهد",
-    college: "كلية علوم الحاسب",
-    rating: 4.9,
-    reviewCount: 156,
-    difficulty: "سهل",
-    wouldTakeAgain: 96
-  }
-];
+interface Professor {
+  id: string;
+  name: string;
+  title: string;
+  rating_avg: number;
+  rating_count: number;
+  difficulty_level: string;
+  would_take_again_percentage: number;
+  subjects: string[];
+  departments: {
+    name: string;
+    colleges: {
+      name: string;
+      universities: {
+        name: string;
+      };
+    };
+  };
+}
 
 const ProfessorRating = () => {
+  const [professors, setProfessors] = useState<Professor[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchProfessors();
+  }, []);
+
+  const fetchProfessors = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('professors')
+        .select(`
+          id, name, title, rating_avg, rating_count, difficulty_level, 
+          would_take_again_percentage, subjects,
+          departments!inner(
+            name,
+            colleges!inner(
+              name,
+              universities!inner(name)
+            )
+          )
+        `)
+        .order('rating_avg', { ascending: false })
+        .limit(6);
+
+      if (error) throw error;
+      if (data) setProfessors(data);
+    } catch (error) {
+      console.error('Error fetching professors:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
   const renderStars = (rating: number) => {
     return Array.from({ length: 5 }, (_, i) => (
       <Star
@@ -56,6 +76,26 @@ const ProfessorRating = () => {
     ));
   };
 
+  const getDifficultyColor = (difficulty: string) => {
+    switch (difficulty) {
+      case 'سهل': return 'default';
+      case 'متوسط': return 'secondary';
+      case 'صعب': return 'destructive';
+      default: return 'secondary';
+    }
+  };
+
+  if (loading) {
+    return (
+      <section id="professors" className="py-16 bg-gradient-card">
+        <div className="container mx-auto px-4 text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p>جاري تحميل الدكاترة...</p>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section id="professors" className="py-16 bg-gradient-card">
       <div className="container mx-auto px-4">
@@ -67,7 +107,7 @@ const ProfessorRating = () => {
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-          {sampleProfessors.map((professor) => (
+          {professors.map((professor) => (
             <Card key={professor.id} className="hover:shadow-large transition-all duration-300 border-0 shadow-medium">
               <CardHeader className="text-center pb-2">
                 <img
@@ -76,29 +116,46 @@ const ProfessorRating = () => {
                   className="w-16 h-16 rounded-full mx-auto mb-3 shadow-soft"
                 />
                 <CardTitle className="text-lg">{professor.name}</CardTitle>
-                <p className="text-sm text-muted-foreground">{professor.subject}</p>
-                <p className="text-xs text-muted-foreground">{professor.university} - {professor.college}</p>
+                <p className="text-sm text-muted-foreground">{professor.title}</p>
+                <p className="text-xs text-muted-foreground">
+                  {professor.departments.colleges.universities.name} - {professor.departments.colleges.name}
+                </p>
+                <p className="text-xs text-muted-foreground">{professor.departments.name}</p>
               </CardHeader>
               
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-center space-x-2 space-x-reverse">
                   <div className="flex items-center">
-                    {renderStars(professor.rating)}
+                    {renderStars(professor.rating_avg)}
                   </div>
-                  <span className="font-bold text-lg">{professor.rating}</span>
-                  <span className="text-sm text-muted-foreground">({professor.reviewCount} تقييم)</span>
+                  <span className="font-bold text-lg">{professor.rating_avg.toFixed(1)}</span>
+                  <span className="text-sm text-muted-foreground">({professor.rating_count} تقييم)</span>
                 </div>
                 
                 <div className="flex justify-center space-x-2 space-x-reverse">
-                  <Badge 
-                    variant={professor.difficulty === 'سهل' ? 'default' : professor.difficulty === 'متوسط' ? 'secondary' : 'destructive'}
-                  >
-                    {professor.difficulty}
+                  <Badge variant={getDifficultyColor(professor.difficulty_level)}>
+                    {professor.difficulty_level}
                   </Badge>
                   <Badge variant="outline" className="border-success text-success">
                     <ThumbsUp className="w-3 h-3 ml-1" />
-                    {professor.wouldTakeAgain}% يوصون
+                    {professor.would_take_again_percentage}% يوصون
                   </Badge>
+                </div>
+
+                {/* Subjects */}
+                <div className="text-center">
+                  <div className="flex flex-wrap justify-center gap-1">
+                    {professor.subjects?.slice(0, 2).map((subject) => (
+                      <Badge key={subject} variant="outline" className="text-xs">
+                        {subject}
+                      </Badge>
+                    ))}
+                    {professor.subjects?.length > 2 && (
+                      <Badge variant="outline" className="text-xs">
+                        +{professor.subjects.length - 2}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
                 
                 <div className="flex space-x-2 space-x-reverse">
@@ -117,10 +174,12 @@ const ProfessorRating = () => {
         </div>
 
         <div className="text-center">
-          <Button size="lg" variant="outline" className="shadow-medium">
-            <TrendingUp className="w-5 h-5 ml-2" />
-            عرض جميع التقييمات
-          </Button>
+          <Link to="/professors">
+            <Button size="lg" variant="outline" className="shadow-medium">
+              <TrendingUp className="w-5 h-5 ml-2" />
+              عرض جميع التقييمات
+            </Button>
+          </Link>
         </div>
       </div>
     </section>

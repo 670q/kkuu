@@ -1,66 +1,59 @@
+import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { MapPin, Users, BookOpen, ExternalLink } from 'lucide-react';
 
-const universities = [
-  {
-    id: 1,
-    name: "جامعة الملك سعود",
-    city: "الرياض",
-    studentsCount: 65000,
-    professorsCount: 1200,
-    colleges: ["الطب", "الهندسة", "العلوم", "الآداب", "إدارة الأعمال"],
-    ranking: 1
-  },
-  {
-    id: 2,
-    name: "جامعة الملك عبدالعزيز",
-    city: "جدة",
-    studentsCount: 82000,
-    professorsCount: 1500,
-    colleges: ["الطب", "الهندسة", "العلوم", "الاقتصاد", "الآداب"],
-    ranking: 2
-  },
-  {
-    id: 3,
-    name: "جامعة الملك فهد للبترول والمعادن",
-    city: "الظهران",
-    studentsCount: 15000,
-    professorsCount: 800,
-    colleges: ["الهندسة", "العلوم", "إدارة الأعمال", "العلوم التطبيقية"],
-    ranking: 3
-  },
-  {
-    id: 4,
-    name: "جامعة الملك عبدالله للعلوم والتقنية",
-    city: "ثول",
-    studentsCount: 3000,
-    professorsCount: 400,
-    colleges: ["العلوم الفيزيائية", "العلوم البيولوجية", "الحاسب الآلي", "الهندسة"],
-    ranking: 4
-  },
-  {
-    id: 5,
-    name: "الجامعة الإسلامية",
-    city: "المدينة المنورة",
-    studentsCount: 25000,
-    professorsCount: 600,
-    colleges: ["الشريعة", "الدعوة", "القرآن الكريم", "اللغة العربية"],
-    ranking: 5
-  },
-  {
-    id: 6,
-    name: "جامعة أم القرى",
-    city: "مكة المكرمة",
-    studentsCount: 45000,
-    professorsCount: 900,
-    colleges: ["الشريعة", "التربية", "اللغة العربية", "العلوم التطبيقية"],
-    ranking: 6
-  }
-];
+interface University {
+  id: string;
+  name: string;
+  city: string;
+  students_count: number;
+  professors_count: number;
+  ranking: number | null;
+  colleges?: { name: string }[];
+}
 
 const UniversitiesSection = () => {
+  const [universities, setUniversities] = useState<University[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchUniversities();
+  }, []);
+
+  const fetchUniversities = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('universities')
+        .select(`
+          id, name, city, students_count, professors_count, ranking,
+          colleges(name)
+        `)
+        .order('ranking')
+        .limit(6);
+
+      if (error) throw error;
+      if (data) setUniversities(data);
+    } catch (error) {
+      console.error('Error fetching universities:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <section id="universities" className="py-16 bg-muted/30">
+        <div className="container mx-auto px-4 text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p>جاري تحميل الجامعات...</p>
+        </div>
+      </section>
+    );
+  }
   return (
     <section id="universities" className="py-16 bg-muted/30">
       <div className="container mx-auto px-4">
@@ -77,7 +70,7 @@ const UniversitiesSection = () => {
               <CardHeader className="text-center">
                 <div className="flex items-center justify-between mb-2">
                   <Badge variant="secondary" className="text-xs">
-                    #{university.ranking}
+                    #{university.ranking || 'غير محدد'}
                   </Badge>
                   <Badge variant="outline" className="text-xs">
                     <MapPin className="w-3 h-3 ml-1" />
@@ -91,34 +84,38 @@ const UniversitiesSection = () => {
                 <div className="flex justify-between text-sm text-muted-foreground">
                   <div className="flex items-center">
                     <Users className="w-4 h-4 ml-1" />
-                    {university.studentsCount.toLocaleString()} طالب
+                    {university.students_count.toLocaleString()} طالب
                   </div>
                   <div className="flex items-center">
                     <BookOpen className="w-4 h-4 ml-1" />
-                    {university.professorsCount} دكتور
+                    {university.professors_count} دكتور
                   </div>
                 </div>
                 
-                <div>
-                  <p className="text-sm font-medium mb-2">الكليات الرئيسية:</p>
-                  <div className="flex flex-wrap gap-1">
-                    {university.colleges.slice(0, 3).map((college) => (
-                      <Badge key={college} variant="outline" className="text-xs">
-                        {college}
-                      </Badge>
-                    ))}
-                    {university.colleges.length > 3 && (
-                      <Badge variant="outline" className="text-xs">
-                        +{university.colleges.length - 3}
-                      </Badge>
-                    )}
+                {university.colleges && university.colleges.length > 0 && (
+                  <div>
+                    <p className="text-sm font-medium mb-2">الكليات الرئيسية:</p>
+                    <div className="flex flex-wrap gap-1">
+                      {university.colleges.slice(0, 3).map((college) => (
+                        <Badge key={college.name} variant="outline" className="text-xs">
+                          {college.name}
+                        </Badge>
+                      ))}
+                      {university.colleges.length > 3 && (
+                        <Badge variant="outline" className="text-xs">
+                          +{university.colleges.length - 3}
+                        </Badge>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
                 
-                <Button variant="outline" className="w-full">
-                  <ExternalLink className="w-4 h-4 ml-2" />
-                  عرض الدكاترة
-                </Button>
+                <Link to={`/professors?university=${encodeURIComponent(university.name)}`}>
+                  <Button variant="outline" className="w-full">
+                    <ExternalLink className="w-4 h-4 ml-2" />
+                    عرض الدكاترة
+                  </Button>
+                </Link>
               </CardContent>
             </Card>
           ))}
