@@ -13,7 +13,6 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
       <Routes>
         <Route path="/" element={<Index />} />
         <Route path="/auth" element={<Auth />} />
@@ -21,6 +20,7 @@ const App = () => (
         <Route path="/professors" element={<Professors />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <Toaster />
     </TooltipProvider>
   </QueryClientProvider>
 );
