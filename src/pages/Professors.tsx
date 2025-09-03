@@ -210,11 +210,13 @@ const Professors = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">جميع الجامعات</SelectItem>
-                  {universities.map((university) => (
-                    <SelectItem key={university.id} value={university.name}>
-                      {university.name}
-                    </SelectItem>
-                  ))}
+                  {universities
+                    .filter((university) => university.name && university.name.trim() !== '')
+                    .map((university) => (
+                      <SelectItem key={university.id} value={university.name}>
+                        {university.name}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
 
