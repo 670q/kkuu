@@ -724,78 +724,268 @@ const Admin = () => {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Plus className="h-5 w-5" />
-                  إضافة جامعة جديدة
+                  إضافة سريعة
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>اسم الجامعة</Label>
-                    <Input
-                      value={universityForm.name}
-                      onChange={(e) => setUniversityForm({...universityForm, name: e.target.value})}
-                      placeholder="اسم الجامعة"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>المدينة</Label>
-                    <Input
-                      value={universityForm.city}
-                      onChange={(e) => setUniversityForm({...universityForm, city: e.target.value})}
-                      placeholder="المدينة"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>عدد الطلاب</Label>
-                    <Input
-                      type="number"
-                      value={universityForm.students_count}
-                      onChange={(e) => setUniversityForm({...universityForm, students_count: parseInt(e.target.value) || 0})}
-                      placeholder="عدد الطلاب"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>عدد الأساتذة</Label>
-                    <Input
-                      type="number"
-                      value={universityForm.professors_count}
-                      onChange={(e) => setUniversityForm({...universityForm, professors_count: parseInt(e.target.value) || 0})}
-                      placeholder="عدد الأساتذة"
-                    />
-                  </div>
-                </div>
-                <Button onClick={addUniversity} className="bg-gradient-primary hover:opacity-90">
-                  إضافة الجامعة
-                </Button>
+                <Tabs defaultValue="add-university" className="w-full">
+                  <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="add-university">جامعة</TabsTrigger>
+                    <TabsTrigger value="add-college">كلية</TabsTrigger>
+                    <TabsTrigger value="add-department">تخصص</TabsTrigger>
+                  </TabsList>
+                  
+                  <TabsContent value="add-university" className="space-y-4 mt-4">
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>اسم الجامعة</Label>
+                        <Input
+                          value={universityForm.name}
+                          onChange={(e) => setUniversityForm({...universityForm, name: e.target.value})}
+                          placeholder="اسم الجامعة"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>المدينة</Label>
+                        <Input
+                          value={universityForm.city}
+                          onChange={(e) => setUniversityForm({...universityForm, city: e.target.value})}
+                          placeholder="المدينة"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>عدد الطلاب</Label>
+                        <Input
+                          type="number"
+                          value={universityForm.students_count}
+                          onChange={(e) => setUniversityForm({...universityForm, students_count: parseInt(e.target.value) || 0})}
+                          placeholder="عدد الطلاب"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>عدد الأساتذة</Label>
+                        <Input
+                          type="number"
+                          value={universityForm.professors_count}
+                          onChange={(e) => setUniversityForm({...universityForm, professors_count: parseInt(e.target.value) || 0})}
+                          placeholder="عدد الأساتذة"
+                        />
+                      </div>
+                    </div>
+                    <Button onClick={addUniversity} className="bg-gradient-primary hover:opacity-90">
+                      إضافة الجامعة
+                    </Button>
+                  </TabsContent>
+
+                  <TabsContent value="add-college" className="space-y-4 mt-4">
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>اسم الكلية</Label>
+                        <Input
+                          value={collegeForm.name}
+                          onChange={(e) => setCollegeForm({...collegeForm, name: e.target.value})}
+                          placeholder="اسم الكلية"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>الجامعة</Label>
+                        <Select
+                          value={collegeForm.university_id}
+                          onValueChange={(value) => setCollegeForm({...collegeForm, university_id: value})}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="اختر الجامعة" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {universities.filter(u => u.name.trim()).map((university) => (
+                              <SelectItem key={university.id} value={university.id}>
+                                {university.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <Button onClick={addCollege} className="bg-gradient-primary hover:opacity-90">
+                      إضافة الكلية
+                    </Button>
+                  </TabsContent>
+
+                  <TabsContent value="add-department" className="space-y-4 mt-4">
+                    <div className="grid md:grid-cols-3 gap-4">
+                      <div className="space-y-2">
+                        <Label>اسم التخصص</Label>
+                        <Input
+                          value={departmentForm.name}
+                          onChange={(e) => setDepartmentForm({...departmentForm, name: e.target.value})}
+                          placeholder="اسم التخصص"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>الجامعة</Label>
+                        <Select
+                          value={departmentForm.university_id}
+                          onValueChange={(value) => setDepartmentForm({
+                            ...departmentForm, 
+                            university_id: value,
+                            college_id: ''
+                          })}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="اختر الجامعة" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {universities.filter(u => u.name.trim()).map((university) => (
+                              <SelectItem key={university.id} value={university.id}>
+                                {university.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>الكلية</Label>
+                        <Select
+                          value={departmentForm.college_id}
+                          onValueChange={(value) => setDepartmentForm({...departmentForm, college_id: value})}
+                          disabled={!departmentForm.university_id}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="اختر الكلية" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {getDepartmentFilteredColleges().map((college) => (
+                              <SelectItem key={college.id} value={college.id}>
+                                {college.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <Button onClick={addDepartment} className="bg-gradient-primary hover:opacity-90">
+                      إضافة التخصص
+                    </Button>
+                  </TabsContent>
+                </Tabs>
               </CardContent>
             </Card>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {universities.map((university) => (
-                <Card key={university.id}>
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <CardTitle className="text-lg">{university.name}</CardTitle>
-                        <p className="text-sm text-muted-foreground">{university.city}</p>
+            <div className="grid md:grid-cols-1 lg:grid-cols-2 gap-6">
+              {universities.filter(u => u.name.trim()).map((university) => {
+                const universityColleges = colleges.filter(c => c.university_id === university.id);
+                const universityDepartments = departments.filter(d => 
+                  universityColleges.some(c => c.id === d.college_id)
+                );
+                const universityProfessors = professors.filter(p => 
+                  universityDepartments.some(d => d.id === p.department_id)
+                );
+
+                return (
+                  <Card key={university.id} className="hover:shadow-lg transition-shadow">
+                    <CardHeader>
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                          <CardTitle className="text-lg">{university.name}</CardTitle>
+                          <p className="text-sm text-muted-foreground">{university.city}</p>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => deleteUniversity(university.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </div>
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => deleteUniversity(university.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-2 text-sm">
-                      <div>الطلاب: {university.students_count.toLocaleString()}</div>
-                      <div>الأساتذة: {university.professors_count}</div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div>الطلاب: {university.students_count.toLocaleString()}</div>
+                        <div>الأساتذة: {university.professors_count}</div>
+                      </div>
+                      
+                      {/* الكليات */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="font-medium text-sm flex items-center gap-1">
+                            <Building2 className="h-4 w-4" />
+                            الكليات ({universityColleges.length})
+                          </h4>
+                        </div>
+                        <div className="flex flex-wrap gap-1 mb-2">
+                          {universityColleges.slice(0, 3).map((college) => (
+                            <Badge key={college.id} variant="outline" className="text-xs">
+                              {college.name}
+                            </Badge>
+                          ))}
+                          {universityColleges.length > 3 && (
+                            <Badge variant="outline" className="text-xs">
+                              +{universityColleges.length - 3}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* التخصصات */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="font-medium text-sm flex items-center gap-1">
+                            <GraduationCap className="h-4 w-4" />
+                            التخصصات ({universityDepartments.length})
+                          </h4>
+                        </div>
+                        <div className="flex flex-wrap gap-1 mb-2">
+                          {universityDepartments.slice(0, 4).map((department) => (
+                            <Badge key={department.id} variant="secondary" className="text-xs">
+                              {department.name}
+                            </Badge>
+                          ))}
+                          {universityDepartments.length > 4 && (
+                            <Badge variant="secondary" className="text-xs">
+                              +{universityDepartments.length - 4}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* الدكاترة */}
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="font-medium text-sm flex items-center gap-1">
+                            <Users className="h-4 w-4" />
+                            الدكاترة ({universityProfessors.length})
+                          </h4>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {universityProfessors.slice(0, 3).map((professor) => (
+                            <Badge key={professor.id} variant="outline" className="text-xs">
+                              {professor.title} {professor.name}
+                            </Badge>
+                          ))}
+                          {universityProfessors.length > 3 && (
+                            <Badge variant="outline" className="text-xs">
+                              +{universityProfessors.length - 3}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="w-full"
+                          onClick={() => {
+                            // Navigate to university details or expand view
+                          }}
+                        >
+                          عرض التفاصيل الكاملة
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           </TabsContent>
 
