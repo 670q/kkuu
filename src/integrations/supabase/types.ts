@@ -246,6 +246,97 @@ export type Database = {
           },
         ]
       }
+      services: {
+        Row: {
+          contact_number: string | null
+          created_at: string
+          description: string | null
+          id: string
+          price: number | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          contact_number?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          price?: number | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          contact_number?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          price?: number | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      summaries: {
+        Row: {
+          college_id: string
+          created_at: string
+          department_id: string
+          file_name: string
+          file_url: string
+          id: string
+          title: string
+          university_id: string
+          updated_at: string
+          uploaded_by: string
+        }
+        Insert: {
+          college_id: string
+          created_at?: string
+          department_id: string
+          file_name: string
+          file_url: string
+          id?: string
+          title: string
+          university_id: string
+          updated_at?: string
+          uploaded_by: string
+        }
+        Update: {
+          college_id?: string
+          created_at?: string
+          department_id?: string
+          file_name?: string
+          file_url?: string
+          id?: string
+          title?: string
+          university_id?: string
+          updated_at?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "summaries_college_id_fkey"
+            columns: ["college_id"]
+            isOneToOne: false
+            referencedRelation: "colleges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "summaries_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "summaries_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       universities: {
         Row: {
           city: string

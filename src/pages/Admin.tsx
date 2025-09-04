@@ -23,7 +23,12 @@ import {
   Trash2,
   ArrowRight,
   Upload,
-  FileText
+  FileText,
+  Building2,
+  Briefcase,
+  Download,
+  Phone,
+  GraduationCap
 } from 'lucide-react';
 
 interface University {
@@ -38,12 +43,17 @@ interface College {
   id: string;
   name: string;
   university_id: string;
+  universities?: { name: string };
 }
 
 interface Department {
   id: string;
   name: string;
   college_id: string;
+  colleges?: { 
+    name: string; 
+    universities?: { name: string } 
+  };
 }
 
 interface Professor {
@@ -56,12 +66,27 @@ interface Professor {
   rating_count: number;
 }
 
+interface Service {
+  id: string;
+  title: string;
+  description: string;
+  price: number;
+  contact_number: string;
+  created_at: string;
+}
+
 interface Summary {
   id: string;
   title: string;
   file_url: string;
+  file_name: string;
+  university_id: string;
+  college_id: string;
   department_id: string;
   created_at: string;
+  universities?: { name: string };
+  colleges?: { name: string };
+  departments?: { name: string };
 }
 
 interface Rating {
@@ -83,6 +108,7 @@ const Admin = () => {
   const [colleges, setColleges] = useState<College[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [professors, setProfessors] = useState<Professor[]>([]);
+  const [services, setServices] = useState<Service[]>([]);
   const [summaries, setSummaries] = useState<Summary[]>([]);
   const [pendingRatings, setPendingRatings] = useState<Rating[]>([]);
   
@@ -90,12 +116,23 @@ const Admin = () => {
   const [universityForm, setUniversityForm] = useState({
     name: '', city: '', students_count: 0, professors_count: 0
   });
+  const [collegeForm, setCollegeForm] = useState({
+    name: '', university_id: ''
+  });
+  const [departmentForm, setDepartmentForm] = useState({
+    name: '', college_id: '', university_id: ''
+  });
   const [professorForm, setProfessorForm] = useState({
     name: '', title: 'دكتور', university_id: '', college_id: '', department_id: '', subjects: '', bio: ''
+  });
+  const [serviceForm, setServiceForm] = useState({
+    title: '', description: '', price: 0, contact_number: ''
   });
   const [summaryForm, setSummaryForm] = useState({
     title: '', university_id: '', college_id: '', department_id: '', file: null as File | null
   });
+  const [newCollegeName, setNewCollegeName] = useState('');
+  const [newDepartmentName, setNewDepartmentName] = useState('');
 
   useEffect(() => {
     if (!loading && (!user || !isAdmin)) {
@@ -113,7 +150,7 @@ const Admin = () => {
       const { data: universitiesData } = await supabase
         .from('universities')
         .select('*')
-        .order('ranking');
+        .order('name');
       if (universitiesData) setUniversities(universitiesData);
 
       // Fetch colleges with universities
@@ -145,6 +182,25 @@ const Admin = () => {
         `)
         .order('created_at', { ascending: false });
       if (professorsData) setProfessors(professorsData);
+
+      // Fetch services
+      const { data: servicesData } = await supabase
+        .from('services')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (servicesData) setServices(servicesData);
+
+      // Fetch summaries
+      const { data: summariesData } = await supabase
+        .from('summaries')
+        .select(`
+          id, title, file_url, file_name, created_at, university_id, college_id, department_id,
+          universities(name),
+          colleges(name),
+          departments(name)
+        `)
+        .order('created_at', { ascending: false });
+      if (summariesData) setSummaries(summariesData);
 
       // Fetch pending ratings
       const { data: ratingsData } = await supabase
@@ -220,6 +276,154 @@ const Admin = () => {
     }
   };
 
+  const addCollege = async () => {
+    if (!collegeForm.name.trim() || !collegeForm.university_id) {
+      toast({
+        title: 'خطأ',
+        description: 'يرجى إدخال جميع البيانات المطلوبة',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const { error } = await supabase
+      .from('colleges')
+      .insert([collegeForm]);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: 'تم إضافة الكلية بنجاح' });
+      setCollegeForm({ name: '', university_id: '' });
+      fetchData();
+    }
+  };
+
+  const addCollegeInline = async (universityId: string) => {
+    if (!newCollegeName.trim()) {
+      toast({
+        title: 'خطأ',
+        description: 'يرجى إدخال اسم الكلية',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const { error } = await supabase
+      .from('colleges')
+      .insert([{ name: newCollegeName, university_id: universityId }]);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: 'تم إضافة الكلية بنجاح' });
+      setNewCollegeName('');
+      fetchData();
+    }
+  };
+
+  const deleteCollege = async (collegeId: string) => {
+    if (!confirm('هل أنت متأكد من حذف هذه الكلية؟')) return;
+
+    const { error } = await supabase
+      .from('colleges')
+      .delete()
+      .eq('id', collegeId);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: 'تم حذف الكلية بنجاح' });
+      fetchData();
+    }
+  };
+
+  const addDepartment = async () => {
+    if (!departmentForm.name.trim() || !departmentForm.college_id) {
+      toast({
+        title: 'خطأ',
+        description: 'يرجى إدخال جميع البيانات المطلوبة',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const { error } = await supabase
+      .from('departments')
+      .insert([{ name: departmentForm.name, college_id: departmentForm.college_id }]);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: 'تم إضافة القسم بنجاح' });
+      setDepartmentForm({ name: '', college_id: '', university_id: '' });
+      fetchData();
+    }
+  };
+
+  const addDepartmentInline = async (collegeId: string) => {
+    if (!newDepartmentName.trim()) {
+      toast({
+        title: 'خطأ',
+        description: 'يرجى إدخال اسم القسم',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const { error } = await supabase
+      .from('departments')
+      .insert([{ name: newDepartmentName, college_id: collegeId }]);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: 'تم إضافة القسم بنجاح' });
+      setNewDepartmentName('');
+      fetchData();
+    }
+  };
+
+  const deleteDepartment = async (departmentId: string) => {
+    if (!confirm('هل أنت متأكد من حذف هذا القسم؟')) return;
+
+    const { error } = await supabase
+      .from('departments')
+      .delete()
+      .eq('id', departmentId);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: 'تم حذف القسم بنجاح' });
+      fetchData();
+    }
+  };
+
   const addProfessor = async () => {
     if (!professorForm.name.trim() || !professorForm.department_id) {
       toast({
@@ -257,6 +461,157 @@ const Admin = () => {
     }
   };
 
+  const addService = async () => {
+    if (!serviceForm.title.trim() || !serviceForm.contact_number.trim()) {
+      toast({
+        title: 'خطأ',
+        description: 'يرجى إدخال العنوان ورقم التواصل على الأقل',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const { error } = await supabase
+      .from('services')
+      .insert([serviceForm]);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: 'تم إضافة الخدمة بنجاح' });
+      setServiceForm({ title: '', description: '', price: 0, contact_number: '' });
+      fetchData();
+    }
+  };
+
+  const deleteService = async (serviceId: string) => {
+    if (!confirm('هل أنت متأكد من حذف هذه الخدمة؟')) return;
+
+    const { error } = await supabase
+      .from('services')
+      .delete()
+      .eq('id', serviceId);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: 'تم حذف الخدمة بنجاح' });
+      fetchData();
+    }
+  };
+
+  const uploadSummary = async () => {
+    if (!summaryForm.title.trim() || !summaryForm.department_id || !summaryForm.file) {
+      toast({
+        title: 'خطأ',
+        description: 'يرجى إدخال جميع البيانات المطلوبة واختيار ملف',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      // Upload file to Supabase Storage
+      const fileExt = summaryForm.file.name.split('.').pop();
+      const fileName = `${Date.now()}.${fileExt}`;
+      
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('summaries')
+        .upload(fileName, summaryForm.file);
+
+      if (uploadError) {
+        toast({
+          title: 'خطأ في رفع الملف',
+          description: uploadError.message,
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('summaries')
+        .getPublicUrl(fileName);
+
+      // Save summary info to database
+      const { error } = await supabase
+        .from('summaries')
+        .insert([{
+          title: summaryForm.title,
+          file_url: publicUrl,
+          file_name: summaryForm.file.name,
+          university_id: summaryForm.university_id,
+          college_id: summaryForm.college_id,
+          department_id: summaryForm.department_id,
+          uploaded_by: user?.id
+        }]);
+
+      if (error) {
+        toast({
+          title: 'خطأ',
+          description: error.message,
+          variant: 'destructive',
+        });
+      } else {
+        toast({ title: 'تم رفع الملخص بنجاح' });
+        setSummaryForm({
+          title: '', university_id: '', college_id: '', department_id: '', file: null
+        });
+        fetchData();
+      }
+    } catch (error) {
+      console.error('Error uploading summary:', error);
+      toast({
+        title: 'خطأ',
+        description: 'حدث خطأ في رفع الملخص',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const deleteSummary = async (summaryId: string, fileName: string) => {
+    if (!confirm('هل أنت متأكد من حذف هذا الملخص؟')) return;
+
+    try {
+      // Delete from storage
+      await supabase.storage
+        .from('summaries')
+        .remove([fileName]);
+
+      // Delete from database
+      const { error } = await supabase
+        .from('summaries')
+        .delete()
+        .eq('id', summaryId);
+
+      if (error) {
+        toast({
+          title: 'خطأ',
+          description: error.message,
+          variant: 'destructive',
+        });
+      } else {
+        toast({ title: 'تم حذف الملخص بنجاح' });
+        fetchData();
+      }
+    } catch (error) {
+      console.error('Error deleting summary:', error);
+      toast({
+        title: 'خطأ',
+        description: 'حدث خطأ في حذف الملخص',
+        variant: 'destructive',
+      });
+    }
+  };
+
   const approveRating = async (ratingId: string, approve: boolean) => {
     const { error } = await supabase
       .from('ratings')
@@ -287,6 +642,24 @@ const Admin = () => {
       : [];
   };
 
+  const getSummaryFilteredColleges = () => {
+    return summaryForm.university_id 
+      ? colleges.filter(college => college.university_id === summaryForm.university_id)
+      : [];
+  };
+
+  const getSummaryFilteredDepartments = () => {
+    return summaryForm.college_id 
+      ? departments.filter(dept => dept.college_id === summaryForm.college_id)
+      : [];
+  };
+
+  const getDepartmentFilteredColleges = () => {
+    return departmentForm.university_id 
+      ? colleges.filter(college => college.university_id === departmentForm.university_id)
+      : [];
+  };
+
   if (loading) {
     return <div className="flex justify-center items-center min-h-screen">جاري التحميل...</div>;
   }
@@ -310,33 +683,42 @@ const Admin = () => {
 
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">لوحة الإدارة</h1>
-          <p className="text-muted-foreground">إدارة الجامعات والدكاترة والتقييمات والملخصات</p>
+          <p className="text-muted-foreground">إدارة الجامعات والكليات والدكاترة والخدمات والملخصات</p>
         </div>
 
         <Tabs defaultValue="universities" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-5">
-            <TabsTrigger value="universities" className="flex items-center gap-2">
-              <University className="h-4 w-4" />
+          <TabsList className="grid w-full grid-cols-7">
+            <TabsTrigger value="universities" className="flex items-center gap-1 text-xs">
+              <University className="h-3 w-3" />
               الجامعات
             </TabsTrigger>
-            <TabsTrigger value="professors" className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
+            <TabsTrigger value="colleges" className="flex items-center gap-1 text-xs">
+              <Building2 className="h-3 w-3" />
+              الكليات
+            </TabsTrigger>
+            <TabsTrigger value="departments" className="flex items-center gap-1 text-xs">
+              <GraduationCap className="h-3 w-3" />
+              التخصصات
+            </TabsTrigger>
+            <TabsTrigger value="professors" className="flex items-center gap-1 text-xs">
+              <Users className="h-3 w-3" />
               الدكاترة
             </TabsTrigger>
-            <TabsTrigger value="summaries" className="flex items-center gap-2">
-              <FileText className="h-4 w-4" />
+            <TabsTrigger value="services" className="flex items-center gap-1 text-xs">
+              <Briefcase className="h-3 w-3" />
+              الخدمات
+            </TabsTrigger>
+            <TabsTrigger value="summaries" className="flex items-center gap-1 text-xs">
+              <FileText className="h-3 w-3" />
               الملخصات
             </TabsTrigger>
-            <TabsTrigger value="ratings" className="flex items-center gap-2">
-              <Star className="h-4 w-4" />
+            <TabsTrigger value="ratings" className="flex items-center gap-1 text-xs">
+              <Star className="h-3 w-3" />
               التقييمات
-            </TabsTrigger>
-            <TabsTrigger value="stats" className="flex items-center gap-2">
-              <BookOpen className="h-4 w-4" />
-              الإحصائيات
             </TabsTrigger>
           </TabsList>
 
+          {/* Universities Tab */}
           <TabsContent value="universities" className="space-y-6">
             <Card>
               <CardHeader>
@@ -417,6 +799,168 @@ const Admin = () => {
             </div>
           </TabsContent>
 
+          {/* Colleges Tab */}
+          <TabsContent value="colleges" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Plus className="h-5 w-5" />
+                  إضافة كلية جديدة
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>اسم الكلية</Label>
+                    <Input
+                      value={collegeForm.name}
+                      onChange={(e) => setCollegeForm({...collegeForm, name: e.target.value})}
+                      placeholder="اسم الكلية"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>الجامعة</Label>
+                    <Select
+                      value={collegeForm.university_id}
+                      onValueChange={(value) => setCollegeForm({...collegeForm, university_id: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="اختر الجامعة" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {universities.map((university) => (
+                          <SelectItem key={university.id} value={university.id}>
+                            {university.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <Button onClick={addCollege} className="bg-gradient-primary hover:opacity-90">
+                  إضافة الكلية
+                </Button>
+              </CardContent>
+            </Card>
+
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {colleges.map((college) => (
+                <Card key={college.id}>
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <CardTitle className="text-lg">{college.name}</CardTitle>
+                        <p className="text-sm text-muted-foreground">
+                          {college.universities?.name}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => deleteCollege(college.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </CardHeader>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
+
+          {/* Departments Tab */}
+          <TabsContent value="departments" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Plus className="h-5 w-5" />
+                  إضافة تخصص جديد
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label>اسم التخصص</Label>
+                    <Input
+                      value={departmentForm.name}
+                      onChange={(e) => setDepartmentForm({...departmentForm, name: e.target.value})}
+                      placeholder="اسم التخصص"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>الجامعة</Label>
+                    <Select
+                      value={departmentForm.university_id}
+                      onValueChange={(value) => setDepartmentForm({
+                        ...departmentForm, 
+                        university_id: value,
+                        college_id: ''
+                      })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="اختر الجامعة" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {universities.map((university) => (
+                          <SelectItem key={university.id} value={university.id}>
+                            {university.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>الكلية</Label>
+                    <Select
+                      value={departmentForm.college_id}
+                      onValueChange={(value) => setDepartmentForm({...departmentForm, college_id: value})}
+                      disabled={!departmentForm.university_id}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="اختر الكلية" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {getDepartmentFilteredColleges().map((college) => (
+                          <SelectItem key={college.id} value={college.id}>
+                            {college.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                <Button onClick={addDepartment} className="bg-gradient-primary hover:opacity-90">
+                  إضافة التخصص
+                </Button>
+              </CardContent>
+            </Card>
+
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {departments.map((department) => (
+                <Card key={department.id}>
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <CardTitle className="text-lg">{department.name}</CardTitle>
+                        <p className="text-sm text-muted-foreground">
+                          {department.colleges?.name} - {department.colleges?.universities?.name}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => deleteDepartment(department.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </CardHeader>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
+
+          {/* Professors Tab */}
           <TabsContent value="professors" className="space-y-6">
             <Card>
               <CardHeader>
@@ -477,45 +1021,83 @@ const Admin = () => {
                   </div>
                   <div className="space-y-2">
                     <Label>الكلية</Label>
-                    <Select
-                      value={professorForm.college_id}
-                      onValueChange={(value) => setProfessorForm({
-                        ...professorForm,
-                        college_id: value,
-                        department_id: ''
-                      })}
-                      disabled={!professorForm.university_id}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="اختر الكلية" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {getFilteredColleges().map((college) => (
-                          <SelectItem key={college.id} value={college.id}>
-                            {college.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="flex gap-2">
+                      <Select
+                        value={professorForm.college_id}
+                        onValueChange={(value) => setProfessorForm({
+                          ...professorForm,
+                          college_id: value,
+                          department_id: ''
+                        })}
+                        disabled={!professorForm.university_id}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="اختر الكلية" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {getFilteredColleges().map((college) => (
+                            <SelectItem key={college.id} value={college.id}>
+                              {college.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {professorForm.university_id && (
+                      <div className="flex gap-2 mt-2">
+                        <Input
+                          value={newCollegeName}
+                          onChange={(e) => setNewCollegeName(e.target.value)}
+                          placeholder="أو أضف كلية جديدة"
+                          className="flex-1"
+                        />
+                        <Button
+                          size="sm"
+                          onClick={() => addCollegeInline(professorForm.university_id)}
+                          disabled={!newCollegeName.trim()}
+                        >
+                          إضافة
+                        </Button>
+                      </div>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label>القسم</Label>
-                    <Select
-                      value={professorForm.department_id}
-                      onValueChange={(value) => setProfessorForm({...professorForm, department_id: value})}
-                      disabled={!professorForm.college_id}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="اختر القسم" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {getFilteredDepartments().map((department) => (
-                          <SelectItem key={department.id} value={department.id}>
-                            {department.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <div className="flex gap-2">
+                      <Select
+                        value={professorForm.department_id}
+                        onValueChange={(value) => setProfessorForm({...professorForm, department_id: value})}
+                        disabled={!professorForm.college_id}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="اختر القسم" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {getFilteredDepartments().map((department) => (
+                            <SelectItem key={department.id} value={department.id}>
+                              {department.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {professorForm.college_id && (
+                      <div className="flex gap-2 mt-2">
+                        <Input
+                          value={newDepartmentName}
+                          onChange={(e) => setNewDepartmentName(e.target.value)}
+                          placeholder="أو أضف قسم جديد"
+                          className="flex-1"
+                        />
+                        <Button
+                          size="sm"
+                          onClick={() => addDepartmentInline(professorForm.college_id)}
+                          disabled={!newDepartmentName.trim()}
+                        >
+                          إضافة
+                        </Button>
+                      </div>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label>المواد (منفصلة بفاصلة)</Label>
@@ -531,7 +1113,7 @@ const Admin = () => {
                   <Textarea
                     value={professorForm.bio}
                     onChange={(e) => setProfessorForm({...professorForm, bio: e.target.value})}
-                    placeholder="نبذة مختصرة عن ��لدكتور"
+                    placeholder="نبذة مختصرة عن الدكتور"
                   />
                 </div>
                 <Button onClick={addProfessor} className="bg-gradient-primary hover:opacity-90">
@@ -572,6 +1154,94 @@ const Admin = () => {
             </div>
           </TabsContent>
 
+          {/* Services Tab */}
+          <TabsContent value="services" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Plus className="h-5 w-5" />
+                  إضافة خدمة جديدة
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>عنوان الخدمة</Label>
+                    <Input
+                      value={serviceForm.title}
+                      onChange={(e) => setServiceForm({...serviceForm, title: e.target.value})}
+                      placeholder="حل الواجبات"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>رقم التواصل</Label>
+                    <Input
+                      value={serviceForm.contact_number}
+                      onChange={(e) => setServiceForm({...serviceForm, contact_number: e.target.value})}
+                      placeholder="05xxxxxxxx"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>السعر (ريال)</Label>
+                    <Input
+                      type="number"
+                      value={serviceForm.price}
+                      onChange={(e) => setServiceForm({...serviceForm, price: parseFloat(e.target.value) || 0})}
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>وصف الخدمة</Label>
+                  <Textarea
+                    value={serviceForm.description}
+                    onChange={(e) => setServiceForm({...serviceForm, description: e.target.value})}
+                    placeholder="وصف مفصل للخدمة المقدمة"
+                  />
+                </div>
+                <Button onClick={addService} className="bg-gradient-primary hover:opacity-90">
+                  إضافة الخدمة
+                </Button>
+              </CardContent>
+            </Card>
+
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {services.map((service) => (
+                <Card key={service.id}>
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <CardTitle className="text-lg">{service.title}</CardTitle>
+                        <div className="flex items-center gap-2 mt-1">
+                          <Phone className="h-4 w-4 text-muted-foreground" />
+                          <span className="text-sm text-muted-foreground">{service.contact_number}</span>
+                        </div>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => deleteService(service.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      {service.price > 0 && (
+                        <div className="text-lg font-semibold text-secondary">{service.price} ريال</div>
+                      )}
+                      {service.description && (
+                        <p className="text-sm text-muted-foreground">{service.description}</p>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
+
+          {/* Summaries Tab */}
           <TabsContent value="summaries" className="space-y-6">
             <Card>
               <CardHeader>
@@ -581,17 +1251,136 @@ const Admin = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="text-center p-6 border-2 border-dashed border-muted-foreground/25 rounded-lg">
-                  <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                  <p className="text-muted-foreground mb-4">ميزة رفع الملخصات ستكون متاحة قريباً</p>
-                  <p className="text-sm text-muted-foreground">
-                    سيتم إضافة إمكانية رفع وإدارة الملخصات حسب التخصص والجامعة
-                  </p>
+                <div className="grid md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label>عنوان الملخص</Label>
+                    <Input
+                      value={summaryForm.title}
+                      onChange={(e) => setSummaryForm({...summaryForm, title: e.target.value})}
+                      placeholder="عنوان الملخص"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>الجامعة</Label>
+                    <Select
+                      value={summaryForm.university_id}
+                      onValueChange={(value) => setSummaryForm({
+                        ...summaryForm, 
+                        university_id: value,
+                        college_id: '',
+                        department_id: ''
+                      })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="اختر الجامعة" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {universities.map((university) => (
+                          <SelectItem key={university.id} value={university.id}>
+                            {university.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>الكلية</Label>
+                    <Select
+                      value={summaryForm.college_id}
+                      onValueChange={(value) => setSummaryForm({
+                        ...summaryForm,
+                        college_id: value,
+                        department_id: ''
+                      })}
+                      disabled={!summaryForm.university_id}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="اختر الكلية" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {getSummaryFilteredColleges().map((college) => (
+                          <SelectItem key={college.id} value={college.id}>
+                            {college.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>القسم</Label>
+                    <Select
+                      value={summaryForm.department_id}
+                      onValueChange={(value) => setSummaryForm({...summaryForm, department_id: value})}
+                      disabled={!summaryForm.college_id}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="اختر القسم" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {getSummaryFilteredDepartments().map((department) => (
+                          <SelectItem key={department.id} value={department.id}>
+                            {department.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>الملف</Label>
+                    <Input
+                      type="file"
+                      accept=".pdf,.doc,.docx,.ppt,.pptx"
+                      onChange={(e) => setSummaryForm({...summaryForm, file: e.target.files?.[0] || null})}
+                    />
+                  </div>
                 </div>
+                <Button onClick={uploadSummary} className="bg-gradient-primary hover:opacity-90">
+                  رفع الملخص
+                </Button>
               </CardContent>
             </Card>
+
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {summaries.map((summary) => (
+                <Card key={summary.id}>
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <CardTitle className="text-lg">{summary.title}</CardTitle>
+                        <p className="text-sm text-muted-foreground">
+                          {summary.departments?.name} - {summary.colleges?.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">{summary.universities?.name}</p>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => window.open(summary.file_url, '_blank')}
+                        >
+                          <Download className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => deleteSummary(summary.id, summary.file_name)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-xs text-muted-foreground">
+                      تم الرفع: {new Date(summary.created_at).toLocaleDateString('ar-SA')}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </TabsContent>
 
+          {/* Ratings Tab */}
           <TabsContent value="ratings" className="space-y-6">
             <Card>
               <CardHeader>
@@ -651,48 +1440,6 @@ const Admin = () => {
                 </div>
               </CardContent>
             </Card>
-          </TabsContent>
-
-          <TabsContent value="stats">
-            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium">إجمالي الجامعات</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{universities.length}</div>
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium">إجمالي الدكاترة</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{professors.length}</div>
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium">التقييمات المعلقة</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{pendingRatings.length}</div>
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium">إجمالي الطلاب</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">
-                    {universities.reduce((sum, uni) => sum + uni.students_count, 0).toLocaleString()}
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
           </TabsContent>
         </Tabs>
       </div>
