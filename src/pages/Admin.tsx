@@ -28,7 +28,9 @@ import {
   Briefcase,
   Download,
   Phone,
-  GraduationCap
+  GraduationCap,
+  Bell,
+  LinkIcon
 } from 'lucide-react';
 
 interface University {
@@ -99,6 +101,17 @@ interface Rating {
   created_at: string;
 }
 
+interface AppNotification {
+  id: string;
+  title: string;
+  message: string;
+  image_url?: string;
+  link_url?: string;
+  priority: number;
+  is_active: boolean;
+  created_at: string;
+}
+
 const Admin = () => {
   const { user, isAdmin, loading } = useAuth();
   const navigate = useNavigate();
@@ -110,6 +123,7 @@ const Admin = () => {
   const [professors, setProfessors] = useState<Professor[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [summaries, setSummaries] = useState<Summary[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [pendingRatings, setPendingRatings] = useState<Rating[]>([]);
   
   // Form states
@@ -129,7 +143,10 @@ const Admin = () => {
     title: '', description: '', price: 0, contact_number: ''
   });
   const [summaryForm, setSummaryForm] = useState({
-    title: '', university_id: '', college_id: '', department_id: '', file: null as File | null
+    title: '', university_id: '', college_id: '', department_id: '', file: null as File | null, link: ''
+  });
+  const [notificationForm, setNotificationForm] = useState({
+    title: '', message: '', image_url: '', link_url: '', priority: 1, is_active: true
   });
   const [newCollegeName, setNewCollegeName] = useState('');
   const [newDepartmentName, setNewDepartmentName] = useState('');
@@ -201,6 +218,13 @@ const Admin = () => {
         `)
         .order('created_at', { ascending: false });
       if (summariesData) setSummaries(summariesData);
+
+      // Fetch notifications
+      const { data: notificationsData } = await supabase
+        .from('notifications')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (notificationsData) setNotifications(notificationsData);
 
       // Fetch pending ratings
       const { data: ratingsData } = await supabase
@@ -509,45 +533,53 @@ const Admin = () => {
   };
 
   const uploadSummary = async () => {
-    if (!summaryForm.title.trim() || !summaryForm.department_id || !summaryForm.file) {
+    if (!summaryForm.title.trim() || !summaryForm.department_id || (!summaryForm.file && !summaryForm.link.trim())) {
       toast({
         title: 'خطأ',
-        description: 'يرجى إدخال جميع البيانات المطلوبة واختيار ملف',
+        description: 'يرجى إدخال جميع البيانات المطلوبة واختيار ملف أو رابط',
         variant: 'destructive',
       });
       return;
     }
 
     try {
-      // Upload file to Supabase Storage
-      const fileExt = summaryForm.file.name.split('.').pop();
-      const fileName = `${Date.now()}.${fileExt}`;
-      
-      const { data: uploadData, error: uploadError } = await supabase.storage
-        .from('summaries')
-        .upload(fileName, summaryForm.file);
+      let fileUrl = summaryForm.link;
+      let fileName = summaryForm.title;
 
-      if (uploadError) {
-        toast({
-          title: 'خطأ في رفع الملف',
-          description: uploadError.message,
-          variant: 'destructive',
-        });
-        return;
+      // Upload file if provided
+      if (summaryForm.file) {
+        const fileExt = summaryForm.file.name.split('.').pop();
+        fileName = `${Date.now()}.${fileExt}`;
+        
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('summaries')
+          .upload(fileName, summaryForm.file);
+
+        if (uploadError) {
+          toast({
+            title: 'خطأ في رفع الملف',
+            description: uploadError.message,
+            variant: 'destructive',
+          });
+          return;
+        }
+
+        // Get public URL
+        const { data: { publicUrl } } = supabase.storage
+          .from('summaries')
+          .getPublicUrl(fileName);
+
+        fileUrl = publicUrl;
+        fileName = summaryForm.file.name;
       }
-
-      // Get public URL
-      const { data: { publicUrl } } = supabase.storage
-        .from('summaries')
-        .getPublicUrl(fileName);
 
       // Save summary info to database
       const { error } = await supabase
         .from('summaries')
         .insert([{
           title: summaryForm.title,
-          file_url: publicUrl,
-          file_name: summaryForm.file.name,
+          file_url: fileUrl,
+          file_name: fileName,
           university_id: summaryForm.university_id,
           college_id: summaryForm.college_id,
           department_id: summaryForm.department_id,
@@ -563,7 +595,7 @@ const Admin = () => {
       } else {
         toast({ title: 'تم رفع الملخص بنجاح' });
         setSummaryForm({
-          title: '', university_id: '', college_id: '', department_id: '', file: null
+          title: '', university_id: '', college_id: '', department_id: '', file: null, link: ''
         });
         fetchData();
       }
@@ -630,6 +662,73 @@ const Admin = () => {
     }
   };
 
+  const addNotification = async () => {
+    if (!notificationForm.title.trim() || !notificationForm.message.trim()) {
+      toast({
+        title: 'خطأ',
+        description: 'يرجى إدخال العنوان والرسالة',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const { error } = await supabase
+      .from('notifications')
+      .insert([notificationForm]);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: 'تم إضافة الإشعار بنجاح' });
+      setNotificationForm({
+        title: '', message: '', image_url: '', link_url: '', priority: 1, is_active: true
+      });
+      fetchData();
+    }
+  };
+
+  const deleteNotification = async (notificationId: string) => {
+    if (!confirm('هل أنت متأكد من حذف هذا الإشعار؟')) return;
+
+    const { error } = await supabase
+      .from('notifications')
+      .delete()
+      .eq('id', notificationId);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: 'تم حذف الإشعار بنجاح' });
+      fetchData();
+    }
+  };
+
+  const toggleNotificationStatus = async (notificationId: string, currentStatus: boolean) => {
+    const { error } = await supabase
+      .from('notifications')
+      .update({ is_active: !currentStatus })
+      .eq('id', notificationId);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: currentStatus ? 'تم إخفاء الإشعار' : 'تم تفعيل الإشعار' });
+      fetchData();
+    }
+  };
+
   const getFilteredColleges = () => {
     return professorForm.university_id 
       ? colleges.filter(college => college.university_id === professorForm.university_id)
@@ -687,7 +786,7 @@ const Admin = () => {
         </div>
 
         <Tabs defaultValue="universities" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-7">
+          <TabsList className="grid w-full grid-cols-8">
             <TabsTrigger value="universities" className="flex items-center gap-1 text-xs">
               <University className="h-3 w-3" />
               الجامعات
@@ -711,6 +810,10 @@ const Admin = () => {
             <TabsTrigger value="summaries" className="flex items-center gap-1 text-xs">
               <FileText className="h-3 w-3" />
               الملخصات
+            </TabsTrigger>
+            <TabsTrigger value="notifications" className="flex items-center gap-1 text-xs">
+              <Bell className="h-3 w-3" />
+              الإشعارات
             </TabsTrigger>
             <TabsTrigger value="ratings" className="flex items-center gap-1 text-xs">
               <Star className="h-3 w-3" />
@@ -1516,12 +1619,26 @@ const Admin = () => {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label>الملف</Label>
-                    <Input
-                      type="file"
-                      accept=".pdf,.doc,.docx,.ppt,.pptx"
-                      onChange={(e) => setSummaryForm({...summaryForm, file: e.target.files?.[0] || null})}
-                    />
+                    <Label>الملف أو الرابط</Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="space-y-2">
+                        <Label className="text-sm">رفع ملف</Label>
+                        <Input
+                          type="file"
+                          accept=".pdf,.doc,.docx,.ppt,.pptx"
+                          onChange={(e) => setSummaryForm({...summaryForm, file: e.target.files?.[0] || null, link: ''})}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-sm">أو إدخال رابط</Label>
+                        <Input
+                          type="url"
+                          value={summaryForm.link}
+                          onChange={(e) => setSummaryForm({...summaryForm, link: e.target.value, file: null})}
+                          placeholder="https://example.com/summary.pdf"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
                 <Button onClick={uploadSummary} className="bg-gradient-primary hover:opacity-90">
@@ -1563,6 +1680,137 @@ const Admin = () => {
                   <CardContent>
                     <p className="text-xs text-muted-foreground">
                       تم الرفع: {new Date(summary.created_at).toLocaleDateString('ar-SA')}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
+
+          {/* Notifications Tab */}
+          <TabsContent value="notifications" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Bell className="h-5 w-5" />
+                  إضافة إشعار جديد
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>عنوان الإشعار</Label>
+                    <Input
+                      value={notificationForm.title}
+                      onChange={(e) => setNotificationForm({...notificationForm, title: e.target.value})}
+                      placeholder="عنوان الإشعار"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>الأولوية</Label>
+                    <Select
+                      value={notificationForm.priority.toString()}
+                      onValueChange={(value) => setNotificationForm({...notificationForm, priority: parseInt(value)})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1">عادي</SelectItem>
+                        <SelectItem value="2">مهم</SelectItem>
+                        <SelectItem value="3">عاجل</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>رابط الصورة (اختياري)</Label>
+                    <Input
+                      type="url"
+                      value={notificationForm.image_url}
+                      onChange={(e) => setNotificationForm({...notificationForm, image_url: e.target.value})}
+                      placeholder="https://example.com/image.jpg"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>رابط خارجي (اختياري)</Label>
+                    <Input
+                      type="url"
+                      value={notificationForm.link_url}
+                      onChange={(e) => setNotificationForm({...notificationForm, link_url: e.target.value})}
+                      placeholder="https://example.com"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>نص الإشعار</Label>
+                  <Textarea
+                    value={notificationForm.message}
+                    onChange={(e) => setNotificationForm({...notificationForm, message: e.target.value})}
+                    placeholder="اكتب نص الإشعار هنا..."
+                    rows={3}
+                  />
+                </div>
+                <Button onClick={addNotification} className="bg-gradient-primary hover:opacity-90">
+                  إضافة الإشعار
+                </Button>
+              </CardContent>
+            </Card>
+
+            <div className="grid md:grid-cols-1 lg:grid-cols-2 gap-4">
+              {notifications.map((notification) => (
+                <Card key={notification.id} className={`${!notification.is_active ? 'opacity-60' : ''}`}>
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <CardTitle className="text-lg">{notification.title}</CardTitle>
+                          <Badge 
+                            variant={notification.priority === 3 ? 'destructive' : notification.priority === 2 ? 'default' : 'secondary'}
+                          >
+                            {notification.priority === 3 ? 'عاجل' : notification.priority === 2 ? 'مهم' : 'عادي'}
+                          </Badge>
+                          <Badge variant={notification.is_active ? 'default' : 'secondary'}>
+                            {notification.is_active ? 'فعال' : 'معطل'}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground mb-2">
+                          {notification.message}
+                        </p>
+                        {notification.image_url && (
+                          <img 
+                            src={notification.image_url} 
+                            alt="" 
+                            className="w-full h-32 object-cover rounded-md mb-2"
+                          />
+                        )}
+                        {notification.link_url && (
+                          <p className="text-xs text-muted-foreground flex items-center gap-1">
+                            <LinkIcon className="w-3 h-3" />
+                            {notification.link_url}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <Button
+                          size="sm"
+                          variant={notification.is_active ? "secondary" : "default"}
+                          onClick={() => toggleNotificationStatus(notification.id, notification.is_active)}
+                        >
+                          {notification.is_active ? <X className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => deleteNotification(notification.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-xs text-muted-foreground">
+                      تم الإنشاء: {new Date(notification.created_at).toLocaleDateString('ar-SA')}
                     </p>
                   </CardContent>
                 </Card>

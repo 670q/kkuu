@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Star, Search, Filter, ThumbsUp, MessageCircle, ArrowRight } from 'lucide-react';
+import NotificationBanner from '@/components/NotificationBanner';
 import professorIcon from '@/assets/professor-icon.jpg';
 
 interface Professor {
@@ -34,12 +35,28 @@ interface University {
   name: string;
 }
 
+interface College {
+  id: string;
+  name: string;
+  university_id: string;
+}
+
+interface Department {
+  id: string;
+  name: string;
+  college_id: string;
+}
+
 const Professors = () => {
   const [professors, setProfessors] = useState<Professor[]>([]);
   const [universities, setUniversities] = useState<University[]>([]);
+  const [colleges, setColleges] = useState<College[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [filteredProfessors, setFilteredProfessors] = useState<Professor[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUniversity, setSelectedUniversity] = useState('all');
+  const [selectedCollege, setSelectedCollege] = useState('all');
+  const [selectedDepartment, setSelectedDepartment] = useState('all');
   const [sortBy, setSortBy] = useState('rating');
   const [loading, setLoading] = useState(true);
   
@@ -59,7 +76,17 @@ const Professors = () => {
 
   useEffect(() => {
     filterAndSortProfessors();
-  }, [professors, searchQuery, selectedUniversity, sortBy]);
+  }, [professors, searchQuery, selectedUniversity, selectedCollege, selectedDepartment, sortBy]);
+
+  // Filter colleges when university changes
+  const filteredColleges = colleges.filter(college => 
+    selectedUniversity === 'all' || college.university_id === selectedUniversity
+  );
+
+  // Filter departments when college changes
+  const filteredDepartments = departments.filter(department => 
+    selectedCollege === 'all' || department.college_id === selectedCollege
+  );
 
   const fetchData = async () => {
     try {
@@ -91,6 +118,24 @@ const Professors = () => {
       if (universitiesError) throw universitiesError;
       if (universitiesData) setUniversities(universitiesData);
 
+      // Fetch colleges for filter dropdown
+      const { data: collegesData, error: collegesError } = await supabase
+        .from('colleges')
+        .select('id, name, university_id')
+        .order('name');
+
+      if (collegesError) throw collegesError;
+      if (collegesData) setColleges(collegesData);
+
+      // Fetch departments for filter dropdown
+      const { data: departmentsData, error: departmentsError } = await supabase
+        .from('departments')
+        .select('id, name, college_id')
+        .order('name');
+
+      if (departmentsError) throw departmentsError;
+      if (departmentsData) setDepartments(departmentsData);
+
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {
@@ -113,9 +158,32 @@ const Professors = () => {
 
     // University filter
     if (selectedUniversity && selectedUniversity !== 'all') {
-      filtered = filtered.filter(professor =>
-        professor.departments.colleges.universities.name === selectedUniversity
-      );
+      const selectedUniv = universities.find(u => u.id === selectedUniversity);
+      if (selectedUniv) {
+        filtered = filtered.filter(professor =>
+          professor.departments.colleges.universities.name === selectedUniv.name
+        );
+      }
+    }
+
+    // College filter
+    if (selectedCollege && selectedCollege !== 'all') {
+      const selectedCol = colleges.find(c => c.id === selectedCollege);
+      if (selectedCol) {
+        filtered = filtered.filter(professor =>
+          professor.departments.colleges.name === selectedCol.name
+        );
+      }
+    }
+
+    // Department filter
+    if (selectedDepartment && selectedDepartment !== 'all') {
+      const selectedDept = departments.find(d => d.id === selectedDepartment);
+      if (selectedDept) {
+        filtered = filtered.filter(professor =>
+          professor.departments.name === selectedDept.name
+        );
+      }
     }
 
     // Sort
@@ -183,6 +251,7 @@ const Professors = () => {
           </Link>
         </div>
 
+        <NotificationBanner />
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold mb-4">تقييم الدكاترة</h1>
           <p className="text-muted-foreground text-lg">
@@ -192,9 +261,9 @@ const Professors = () => {
 
         {/* Search and Filter Section */}
         <Card className="mb-8 shadow-medium border-0">
-          <CardContent className="p-6">
-            <div className="grid md:grid-cols-4 gap-4">
-              <div className="relative">
+          <CardContent className="p-4 md:p-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
+              <div className="relative col-span-1 md:col-span-2 lg:col-span-2">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                 <Input
                   placeholder="ابحث عن دكتور أو مادة..."
@@ -204,19 +273,65 @@ const Professors = () => {
                 />
               </div>
               
-              <Select value={selectedUniversity} onValueChange={setSelectedUniversity}>
+              <Select 
+                value={selectedUniversity} 
+                onValueChange={(value) => {
+                  setSelectedUniversity(value);
+                  setSelectedCollege('all');
+                  setSelectedDepartment('all');
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="اختر الجامعة" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-background border z-50">
                   <SelectItem value="all">جميع الجامعات</SelectItem>
                   {universities
                     .filter((university) => university.name && university.name.trim() !== '')
                     .map((university) => (
-                      <SelectItem key={university.id} value={university.name}>
+                      <SelectItem key={university.id} value={university.id}>
                         {university.name}
                       </SelectItem>
                     ))}
+                </SelectContent>
+              </Select>
+
+              <Select 
+                value={selectedCollege} 
+                onValueChange={(value) => {
+                  setSelectedCollege(value);
+                  setSelectedDepartment('all');
+                }}
+                disabled={selectedUniversity === 'all'}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="اختر الكلية" />
+                </SelectTrigger>
+                <SelectContent className="bg-background border z-50">
+                  <SelectItem value="all">جميع الكليات</SelectItem>
+                  {filteredColleges.map((college) => (
+                    <SelectItem key={college.id} value={college.id}>
+                      {college.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select 
+                value={selectedDepartment} 
+                onValueChange={setSelectedDepartment}
+                disabled={selectedCollege === 'all'}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="اختر القسم" />
+                </SelectTrigger>
+                <SelectContent className="bg-background border z-50">
+                  <SelectItem value="all">جميع الأقسام</SelectItem>
+                  {filteredDepartments.map((department) => (
+                    <SelectItem key={department.id} value={department.id}>
+                      {department.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
 
@@ -224,16 +339,20 @@ const Professors = () => {
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-background border z-50">
                   <SelectItem value="rating">الأعلى تقييماً</SelectItem>
                   <SelectItem value="reviews">الأكثر تقييماً</SelectItem>
                   <SelectItem value="name">الاسم (أ-ي)</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
 
-              <Button variant="outline" onClick={() => {
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => {
                 setSearchQuery('');
                 setSelectedUniversity('all');
+                setSelectedCollege('all');
+                setSelectedDepartment('all');
                 setSortBy('rating');
               }}>
                 <Filter className="w-4 h-4 ml-2" />
@@ -251,7 +370,7 @@ const Professors = () => {
         </div>
 
         {/* Professors Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
           {filteredProfessors.map((professor) => (
             <Card key={professor.id} className="hover:shadow-large transition-all duration-300 border-0 shadow-medium">
               <CardHeader className="text-center pb-2">
@@ -331,6 +450,8 @@ const Professors = () => {
             <Button variant="outline" onClick={() => {
               setSearchQuery('');
               setSelectedUniversity('all');
+              setSelectedCollege('all');
+              setSelectedDepartment('all');
             }}>
               مسح الفلاتر
             </Button>
