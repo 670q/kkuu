@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
+import SummaryRequestsTab from '@/components/SummaryRequestsTab';
 import { 
   Plus, 
   University, 
@@ -786,7 +787,7 @@ const Admin = () => {
         </div>
 
         <Tabs defaultValue="universities" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-8">
+          <TabsList className="grid w-full grid-cols-9">
             <TabsTrigger value="universities" className="flex items-center gap-1 text-xs">
               <University className="h-3 w-3" />
               الجامعات
@@ -810,6 +811,10 @@ const Admin = () => {
             <TabsTrigger value="summaries" className="flex items-center gap-1 text-xs">
               <FileText className="h-3 w-3" />
               الملخصات
+            </TabsTrigger>
+            <TabsTrigger value="summary-requests" className="flex items-center gap-1 text-xs">
+              <Upload className="h-3 w-3" />
+              طلبات الملخصات
             </TabsTrigger>
             <TabsTrigger value="notifications" className="flex items-center gap-1 text-xs">
               <Bell className="h-3 w-3" />
@@ -1816,6 +1821,11 @@ const Admin = () => {
                 </Card>
               ))}
             </div>
+          </TabsContent>
+
+          {/* Summary Requests Tab */}
+          <TabsContent value="summary-requests">
+            <SummaryRequestsTab />
           </TabsContent>
 
           {/* Ratings Tab */}

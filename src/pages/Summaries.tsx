@@ -1,6 +1,6 @@
-import { ArrowRight, BookOpen, Download, Search, Filter, Star } from 'lucide-react';
+import { ArrowRight, BookOpen, Download, Search, Filter, Star, ExternalLink, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -8,92 +8,117 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import SummaryUploadDialog from '@/components/SummaryUploadDialog';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/components/ui/use-toast';
+
+interface Summary {
+  id: string;
+  title: string;
+  description?: string;
+  subject?: string;
+  file_url?: string;
+  file_name?: string;
+  link_url?: string;
+  is_approved: boolean;
+  created_at: string;
+  universities?: { name: string };
+  colleges?: { name: string };
+  departments?: { name: string };
+}
+
+interface Profile {
+  is_admin: boolean;
+}
 
 const Summaries = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [summaries, setSummaries] = useState<Summary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const { toast } = useToast();
 
-  const summaries = [
-    {
-      id: 1,
-      title: 'ملخص مقرر الرياضيات 101',
-      description: 'ملخص شامل لمقرر الرياضيات الأساسية يغطي جميع المواضيع المهمة',
-      category: 'رياضيات',
-      author: 'أحمد محمد',
-      rating: 4.8,
-      downloads: 1250,
-      pages: 45,
-      university: 'جامعة الملك سعود',
-      semester: 'الفصل الأول 2024'
-    },
-    {
-      id: 2,
-      title: 'مراجعة فيزياء عامة',
-      description: 'مراجعة مكثفة لمقرر الفيزياء العامة مع أمثلة وتطبيقات عملية',
-      category: 'فيزياء',
-      author: 'فاطمة أحمد',
-      rating: 4.6,
-      downloads: 980,
-      pages: 62,
-      university: 'جامعة الملك عبدالعزيز',
-      semester: 'الفصل الثاني 2024'
-    },
-    {
-      id: 3,
-      title: 'ملخص الكيمياء التحليلية',
-      description: 'ملخص مفصل للكيمياء التحليلية مع التفاعلات والمعادلات المهمة',
-      category: 'كيمياء',
-      author: 'محمد علي',
-      rating: 4.9,
-      downloads: 756,
-      pages: 38,
-      university: 'جامعة الملك فهد',
-      semester: 'الفصل الأول 2024'
-    },
-    {
-      id: 4,
-      title: 'دليل البرمجة بلغة Python',
-      description: 'دليل شامل لتعلم البرمجة بلغة Python من الأساسيات إلى المتقدم',
-      category: 'حاسوب',
-      author: 'سارة خالد',
-      rating: 4.7,
-      downloads: 2100,
-      pages: 89,
-      university: 'جامعة الملك سعود',
-      semester: 'الفصل الثاني 2024'
-    },
-    {
-      id: 5,
-      title: 'أساسيات إدارة الأعمال',
-      description: 'ملخص لمبادئ إدارة الأعمال والتسويق والإدارة المالية',
-      category: 'إدارة',
-      author: 'خالد أحمد',
-      rating: 4.5,
-      downloads: 634,
-      pages: 52,
-      university: 'جامعة الأميرة نورا',
-      semester: 'الفصل الأول 2024'
-    },
-    {
-      id: 6,
-      title: 'مقدمة في علم النفس',
-      description: 'ملخص شامل لمقرر علم النفس العام والنظريات الأساسية',
-      category: 'علم النفس',
-      author: 'نور محمد',
-      rating: 4.4,
-      downloads: 445,
-      pages: 41,
-      university: 'جامعة الملك عبدالعزيز',
-      semester: 'الفصل الثاني 2024'
+  useEffect(() => {
+    fetchSummaries();
+    checkAdminStatus();
+  }, []);
+
+  const checkAdminStatus = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', user.id)
+        .single();
+      
+      if (profile?.is_admin) {
+        setIsAdmin(true);
+      }
     }
-  ];
+  };
 
-  const categories = ['all', 'رياضيات', 'فيزياء', 'كيمياء', 'حاسوب', 'إدارة', 'علم النفس'];
+  const fetchSummaries = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('summaries')
+        .select(`
+          *,
+          universities (name),
+          colleges (name),
+          departments (name)
+        `)
+        .eq('is_approved', true)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setSummaries(data || []);
+    } catch (error) {
+      console.error('Error fetching summaries:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!isAdmin) return;
+    
+    try {
+      const { error } = await supabase
+        .from('summaries')
+        .delete()
+        .eq('id', id);
+
+      if (error) throw error;
+
+      setSummaries(prev => prev.filter(s => s.id !== id));
+      toast({
+        title: "تم حذف الملخص بنجاح",
+        description: "تم حذف الملخص من النظام"
+      });
+    } catch (error) {
+      toast({
+        title: "خطأ في حذف الملخص",
+        description: "حدث خطأ أثناء حذف الملخص",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const getUniqueSubjects = () => {
+    const subjects = summaries.map(s => s.subject).filter(Boolean);
+    return ['all', ...Array.from(new Set(subjects))];
+  };
 
   const filteredSummaries = summaries.filter(summary => {
-    const matchesSearch = summary.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         summary.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory = selectedCategory === 'all' || summary.category === selectedCategory;
+    const searchTerm = searchQuery.toLowerCase();
+    const matchesSearch = 
+      summary.title.toLowerCase().includes(searchTerm) ||
+      summary.description?.toLowerCase().includes(searchTerm) ||
+      summary.subject?.toLowerCase().includes(searchTerm);
+    
+    const matchesCategory = selectedCategory === 'all' || summary.subject === selectedCategory;
     return matchesSearch && matchesCategory;
   });
 
@@ -136,13 +161,13 @@ const Summaries = () => {
           <Select value={selectedCategory} onValueChange={setSelectedCategory}>
             <SelectTrigger className="w-full md:w-48">
               <Filter className="w-4 h-4 ml-2" />
-              <SelectValue placeholder="اختر التخصص" />
+              <SelectValue placeholder="اختر المادة" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">جميع التخصصات</SelectItem>
-              {categories.slice(1).map((category) => (
-                <SelectItem key={category} value={category}>
-                  {category}
+              <SelectItem value="all">جميع المواد</SelectItem>
+              {getUniqueSubjects().slice(1).map((subject) => (
+                <SelectItem key={subject} value={subject!}>
+                  {subject}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -157,56 +182,77 @@ const Summaries = () => {
         </div>
 
         {/* Summaries Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-          {filteredSummaries.map((summary) => (
-            <Card key={summary.id} className="h-full hover:shadow-lg transition-shadow duration-200">
-              <CardHeader>
-                <div className="flex justify-between items-start mb-2">
-                  <Badge variant="secondary">{summary.category}</Badge>
-                  <div className="flex items-center gap-1">
-                    <Star className="w-4 h-4 fill-yellow-400 text-yellow-400" />
-                    <span className="text-sm font-medium">{summary.rating}</span>
+        {loading ? (
+          <div className="text-center py-12">
+            <div className="text-lg">جاري تحميل الملخصات...</div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+            {filteredSummaries.map((summary) => (
+              <Card key={summary.id} className="h-full hover:shadow-lg transition-shadow duration-200">
+                <CardHeader>
+                  <div className="flex justify-between items-start mb-2">
+                    <Badge variant="secondary">{summary.subject || 'غير محدد'}</Badge>
+                    {isAdmin && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleDelete(summary.id)}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    )}
                   </div>
-                </div>
-                <CardTitle className="text-lg">{summary.title}</CardTitle>
-                <CardDescription>{summary.description}</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2 mb-4 text-sm text-muted-foreground">
-                  <div className="flex justify-between">
-                    <span>المؤلف:</span>
-                    <span>{summary.author}</span>
+                  <CardTitle className="text-lg">{summary.title}</CardTitle>
+                  <CardDescription>{summary.description}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2 mb-4 text-sm text-muted-foreground">
+                    <div className="flex justify-between">
+                      <span>الجامعة:</span>
+                      <span>{summary.universities?.name || 'غير محدد'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>الكلية:</span>
+                      <span>{summary.colleges?.name || 'غير محدد'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>القسم:</span>
+                      <span>{summary.departments?.name || 'غير محدد'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>تاريخ الرفع:</span>
+                      <span>{new Date(summary.created_at).toLocaleDateString('ar')}</span>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span>الجامعة:</span>
-                    <span>{summary.university}</span>
+                  <div className="flex gap-2">
+                    {summary.link_url ? (
+                      <Button className="flex-1" asChild>
+                        <a href={summary.link_url} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink className="w-4 h-4 ml-2" />
+                          فتح الرابط
+                        </a>
+                      </Button>
+                    ) : summary.file_url ? (
+                      <Button className="flex-1" asChild>
+                        <a href={summary.file_url} target="_blank" rel="noopener noreferrer">
+                          <Download className="w-4 h-4 ml-2" />
+                          تحميل
+                        </a>
+                      </Button>
+                    ) : (
+                      <Button className="flex-1" disabled>
+                        <BookOpen className="w-4 h-4 ml-2" />
+                        غير متاح
+                      </Button>
+                    )}
                   </div>
-                  <div className="flex justify-between">
-                    <span>الفصل الدراسي:</span>
-                    <span>{summary.semester}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>عدد الصفحات:</span>
-                    <span>{summary.pages} صفحة</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>التحميلات:</span>
-                    <span>{summary.downloads.toLocaleString('ar')}</span>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <Button className="flex-1">
-                    <BookOpen className="w-4 h-4 ml-2" />
-                    معاينة
-                  </Button>
-                  <Button variant="outline">
-                    <Download className="w-4 h-4" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
 
         {/* Empty State */}
         {filteredSummaries.length === 0 && (
@@ -234,9 +280,7 @@ const Summaries = () => {
           <p className="text-muted-foreground mb-6">
             شارك ملخصاتك مع المجتمع الطلابي وساعد الآخرين على النجاح
           </p>
-          <Button size="lg">
-            رفع ملخص جديد
-          </Button>
+          <SummaryUploadDialog />
         </div>
       </main>
 

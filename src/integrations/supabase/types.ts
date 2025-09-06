@@ -320,6 +320,8 @@ export type Database = {
           file_name: string
           file_url: string
           id: string
+          is_approved: boolean
+          subject: string | null
           title: string
           university_id: string
           updated_at: string
@@ -332,6 +334,8 @@ export type Database = {
           file_name: string
           file_url: string
           id?: string
+          is_approved?: boolean
+          subject?: string | null
           title: string
           university_id: string
           updated_at?: string
@@ -344,6 +348,8 @@ export type Database = {
           file_name?: string
           file_url?: string
           id?: string
+          is_approved?: boolean
+          subject?: string | null
           title?: string
           university_id?: string
           updated_at?: string
@@ -372,6 +378,60 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      summary_requests: {
+        Row: {
+          admin_notes: string | null
+          college_id: string
+          created_at: string
+          department_id: string
+          description: string | null
+          file_name: string | null
+          file_url: string | null
+          id: string
+          link_url: string | null
+          status: string
+          subject: string
+          title: string
+          university_id: string
+          updated_at: string
+          uploaded_by: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          college_id: string
+          created_at?: string
+          department_id: string
+          description?: string | null
+          file_name?: string | null
+          file_url?: string | null
+          id?: string
+          link_url?: string | null
+          status?: string
+          subject: string
+          title: string
+          university_id: string
+          updated_at?: string
+          uploaded_by: string
+        }
+        Update: {
+          admin_notes?: string | null
+          college_id?: string
+          created_at?: string
+          department_id?: string
+          description?: string | null
+          file_name?: string | null
+          file_url?: string | null
+          id?: string
+          link_url?: string | null
+          status?: string
+          subject?: string
+          title?: string
+          university_id?: string
+          updated_at?: string
+          uploaded_by?: string
+        }
+        Relationships: []
       }
       universities: {
         Row: {
