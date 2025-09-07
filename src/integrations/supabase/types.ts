@@ -317,10 +317,12 @@ export type Database = {
           college_id: string
           created_at: string
           department_id: string
-          file_name: string
-          file_url: string
+          description: string | null
+          file_name: string | null
+          file_url: string | null
           id: string
           is_approved: boolean
+          link_url: string | null
           subject: string | null
           title: string
           university_id: string
@@ -331,10 +333,12 @@ export type Database = {
           college_id: string
           created_at?: string
           department_id: string
-          file_name: string
-          file_url: string
+          description?: string | null
+          file_name?: string | null
+          file_url?: string | null
           id?: string
           is_approved?: boolean
+          link_url?: string | null
           subject?: string | null
           title: string
           university_id: string
@@ -345,10 +349,12 @@ export type Database = {
           college_id?: string
           created_at?: string
           department_id?: string
-          file_name?: string
-          file_url?: string
+          description?: string | null
+          file_name?: string | null
+          file_url?: string | null
           id?: string
           is_approved?: boolean
+          link_url?: string | null
           subject?: string | null
           title?: string
           university_id?: string

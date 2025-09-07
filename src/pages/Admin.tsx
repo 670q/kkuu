@@ -31,8 +31,11 @@ import {
   Phone,
   GraduationCap,
   Bell,
-  LinkIcon
+  LinkIcon,
+  Globe
 } from 'lucide-react';
+import ProfessorImport from '@/components/ProfessorImport';
+import WebScraper from '@/components/WebScraper';
 
 interface University {
   id: string;
@@ -81,11 +84,15 @@ interface Service {
 interface Summary {
   id: string;
   title: string;
-  file_url: string;
-  file_name: string;
+  description?: string;
+  subject?: string;
+  file_url?: string;
+  file_name?: string;
+  link_url?: string;
   university_id: string;
   college_id: string;
   department_id: string;
+  is_approved: boolean;
   created_at: string;
   universities?: { name: string };
   colleges?: { name: string };
@@ -144,7 +151,7 @@ const Admin = () => {
     title: '', description: '', price: 0, contact_number: ''
   });
   const [summaryForm, setSummaryForm] = useState({
-    title: '', university_id: '', college_id: '', department_id: '', file: null as File | null, link: ''
+    title: '', description: '', subject: '', university_id: '', college_id: '', department_id: '', file: null as File | null, link_url: ''
   });
   const [notificationForm, setNotificationForm] = useState({
     title: '', message: '', image_url: '', link_url: '', priority: 1, is_active: true
@@ -212,7 +219,7 @@ const Admin = () => {
       const { data: summariesData } = await supabase
         .from('summaries')
         .select(`
-          id, title, file_url, file_name, created_at, university_id, college_id, department_id,
+          id, title, description, subject, file_url, file_name, link_url, is_approved, created_at, university_id, college_id, department_id,
           universities(name),
           colleges(name),
           departments(name)
@@ -534,7 +541,7 @@ const Admin = () => {
   };
 
   const uploadSummary = async () => {
-    if (!summaryForm.title.trim() || !summaryForm.department_id || (!summaryForm.file && !summaryForm.link.trim())) {
+    if (!summaryForm.title.trim() || !summaryForm.department_id || (!summaryForm.file && !summaryForm.link_url.trim())) {
       toast({
         title: 'خطأ',
         description: 'يرجى إدخال جميع البيانات المطلوبة واختيار ملف أو رابط',
@@ -544,7 +551,7 @@ const Admin = () => {
     }
 
     try {
-      let fileUrl = summaryForm.link;
+      let fileUrl = summaryForm.link_url;
       let fileName = summaryForm.title;
 
       // Upload file if provided
@@ -579,12 +586,16 @@ const Admin = () => {
         .from('summaries')
         .insert([{
           title: summaryForm.title,
+          description: summaryForm.description,
+          subject: summaryForm.subject,
           file_url: fileUrl,
           file_name: fileName,
+          link_url: summaryForm.link_url || null,
           university_id: summaryForm.university_id,
           college_id: summaryForm.college_id,
           department_id: summaryForm.department_id,
-          uploaded_by: user?.id
+          uploaded_by: user?.id,
+          is_approved: true
         }]);
 
       if (error) {
@@ -596,7 +607,7 @@ const Admin = () => {
       } else {
         toast({ title: 'تم رفع الملخص بنجاح' });
         setSummaryForm({
-          title: '', university_id: '', college_id: '', department_id: '', file: null, link: ''
+          title: '', description: '', subject: '', university_id: '', college_id: '', department_id: '', file: null, link_url: ''
         });
         fetchData();
       }
@@ -787,7 +798,7 @@ const Admin = () => {
         </div>
 
         <Tabs defaultValue="universities" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-9">
+          <TabsList className="grid w-full grid-cols-6 lg:grid-cols-11">
             <TabsTrigger value="universities" className="flex items-center gap-1 text-xs">
               <University className="h-3 w-3" />
               الجامعات
@@ -803,6 +814,14 @@ const Admin = () => {
             <TabsTrigger value="professors" className="flex items-center gap-1 text-xs">
               <Users className="h-3 w-3" />
               الدكاترة
+            </TabsTrigger>
+            <TabsTrigger value="professor-import" className="flex items-center gap-1 text-xs">
+              <Upload className="h-3 w-3" />
+              استيراد دكاترة
+            </TabsTrigger>
+            <TabsTrigger value="web-scraper" className="flex items-center gap-1 text-xs">
+              <Globe className="h-3 w-3" />
+              استخراج الويب
             </TabsTrigger>
             <TabsTrigger value="services" className="flex items-center gap-1 text-xs">
               <Briefcase className="h-3 w-3" />
@@ -1559,6 +1578,24 @@ const Admin = () => {
                     />
                   </div>
                   <div className="space-y-2">
+                    <Label>وصف الملخص</Label>
+                    <Input
+                      value={summaryForm.description}
+                      onChange={(e) => setSummaryForm({...summaryForm, description: e.target.value})}
+                      placeholder="وصف مختصر للملخص"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>المادة</Label>
+                    <Input
+                      value={summaryForm.subject}
+                      onChange={(e) => setSummaryForm({...summaryForm, subject: e.target.value})}
+                      placeholder="اسم المادة"
+                    />
+                  </div>
+                </div>
+                <div className="grid md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
                     <Label>الجامعة</Label>
                     <Select
                       value={summaryForm.university_id}
@@ -1631,15 +1668,15 @@ const Admin = () => {
                         <Input
                           type="file"
                           accept=".pdf,.doc,.docx,.ppt,.pptx"
-                          onChange={(e) => setSummaryForm({...summaryForm, file: e.target.files?.[0] || null, link: ''})}
+                          onChange={(e) => setSummaryForm({...summaryForm, file: e.target.files?.[0] || null, link_url: ''})}
                         />
                       </div>
                       <div className="space-y-2">
                         <Label className="text-sm">أو إدخال رابط</Label>
                         <Input
                           type="url"
-                          value={summaryForm.link}
-                          onChange={(e) => setSummaryForm({...summaryForm, link: e.target.value, file: null})}
+                          value={summaryForm.link_url}
+                          onChange={(e) => setSummaryForm({...summaryForm, link_url: e.target.value, file: null})}
                           placeholder="https://example.com/summary.pdf"
                         />
                       </div>
@@ -1821,6 +1858,21 @@ const Admin = () => {
                 </Card>
               ))}
             </div>
+          </TabsContent>
+
+          {/* Professor Import Tab */}
+          <TabsContent value="professor-import">
+            <ProfessorImport 
+              universities={universities}
+              colleges={colleges}
+              departments={departments}
+              onImportSuccess={fetchData}
+            />
+          </TabsContent>
+
+          {/* Web Scraper Tab */}
+          <TabsContent value="web-scraper">
+            <WebScraper onImportSuccess={fetchData} />
           </TabsContent>
 
           {/* Summary Requests Tab */}
