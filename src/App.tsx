@@ -8,6 +8,7 @@ import Admin from "./pages/Admin";
 import Professors from "./pages/Professors";
 import Services from "./pages/Services";
 import Summaries from "./pages/Summaries";
+import GPA from "./pages/GPA";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -22,6 +23,7 @@ const App = () => (
         <Route path="/professors" element={<Professors />} />
         <Route path="/services" element={<Services />} />
         <Route path="/summaries" element={<Summaries />} />
+        <Route path="/gpa" element={<GPA />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       <Toaster />

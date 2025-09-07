@@ -4,7 +4,6 @@ import NotificationBanner from '@/components/NotificationBanner';
 import Header from '@/components/Header';
 import HeroSection from '@/components/HeroSection';
 import ProfessorRating from '@/components/ProfessorRating';
-import GPACalculator from '@/components/GPACalculator';
 import UniversitiesSection from '@/components/UniversitiesSection';
 import Footer from '@/components/Footer';
 
@@ -27,7 +26,6 @@ const Index = () => {
       <NotificationBanner />
       <HeroSection />
       <ProfessorRating />
-      <GPACalculator />
       <UniversitiesSection />
       <Footer />
     </div>

@@ -30,10 +30,12 @@ const HeroSection = () => {
               <Star className="w-5 h-5 ml-2" />
               ابدأ التقييم الآن
             </Button>
-            <Button size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-primary">
-              <Calculator className="w-5 h-5 ml-2" />
-              احسب معدلك
-              <ArrowLeft className="w-4 h-4 mr-2" />
+            <Button size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-primary" asChild>
+              <a href="/gpa">
+                <Calculator className="w-5 h-5 ml-2" />
+                احسب معدلك
+                <ArrowLeft className="w-4 h-4 mr-2" />
+              </a>
             </Button>
           </div>
           

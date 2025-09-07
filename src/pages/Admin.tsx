@@ -1825,7 +1825,7 @@ const Admin = () => {
 
           {/* Summary Requests Tab */}
           <TabsContent value="summary-requests">
-            <SummaryRequestsTab />
+            <SummaryRequestsTab onApprovalSuccess={fetchData} />
           </TabsContent>
 
           {/* Ratings Tab */}

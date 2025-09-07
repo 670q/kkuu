@@ -280,7 +280,7 @@ const Summaries = () => {
           <p className="text-muted-foreground mb-6">
             شارك ملخصاتك مع المجتمع الطلابي وساعد الآخرين على النجاح
           </p>
-          <SummaryUploadDialog />
+          <SummaryUploadDialog onSubmitSuccess={fetchSummaries} />
         </div>
       </main>
 

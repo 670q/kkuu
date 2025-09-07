@@ -26,7 +26,11 @@ interface Department {
   college_id: string;
 }
 
-const SummaryUploadDialog = () => {
+interface SummaryUploadDialogProps {
+  onSubmitSuccess?: () => void;
+}
+
+const SummaryUploadDialog = ({ onSubmitSuccess }: SummaryUploadDialogProps) => {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [universities, setUniversities] = useState<University[]>([]);
@@ -155,6 +159,7 @@ const SummaryUploadDialog = () => {
       });
 
       setOpen(false);
+      onSubmitSuccess?.();
       setFormData({
         title: '',
         description: '',

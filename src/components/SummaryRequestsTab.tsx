@@ -28,7 +28,11 @@ interface SummaryRequest {
   departments?: { name: string } | null;
 }
 
-const SummaryRequestsTab = () => {
+interface SummaryRequestsTabProps {
+  onApprovalSuccess?: () => void;
+}
+
+const SummaryRequestsTab = ({ onApprovalSuccess }: SummaryRequestsTabProps) => {
   const [requests, setRequests] = useState<SummaryRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [adminNotes, setAdminNotes] = useState<{ [key: string]: string }>({});
@@ -101,6 +105,8 @@ const SummaryRequestsTab = () => {
         title: "تم قبول الطلب",
         description: "تم إضافة الملخص إلى الموقع"
       });
+
+      onApprovalSuccess?.();
     } catch (error) {
       toast({
         title: "خطأ في قبول الطلب",
