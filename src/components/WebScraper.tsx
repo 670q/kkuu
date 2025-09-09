@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
-import { Globe, Search, Download, CheckCircle, AlertTriangle, ExternalLink } from 'lucide-react';
+import { Globe, Search, Download, CheckCircle, AlertTriangle, ExternalLink, Brain, Users, GraduationCap } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface ScrapedUniversity {
@@ -20,14 +21,31 @@ interface ScrapedUniversity {
   ranking?: number;
 }
 
+interface ScrapedProfessor {
+  name: string;
+  name_en?: string;
+  title: string;
+  email?: string;
+  office?: string;
+  office_hours?: string;
+  bio?: string;
+  subjects: string[];
+  university: string;
+  college: string;
+  department: string;
+  difficulty_level?: string;
+}
+
 interface WebScraperProps {
   onImportSuccess: () => void;
 }
 
 const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
   const [url, setUrl] = useState('');
+  const [extractionType, setExtractionType] = useState<'universities' | 'professors'>('universities');
+  const [useAI, setUseAI] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [scrapedData, setScrapedData] = useState<ScrapedUniversity[]>([]);
+  const [scrapedData, setScrapedData] = useState<(ScrapedUniversity | ScrapedProfessor)[]>([]);
   const [selectedData, setSelectedData] = useState<boolean[]>([]);
   const [importResults, setImportResults] = useState<{ success: number; failed: number }>({ success: 0, failed: 0 });
   const { toast } = useToast();
@@ -41,7 +59,26 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
     }
   };
 
-  const extractUniversityData = (html: string, sourceUrl: string): ScrapedUniversity[] => {
+  const extractDataWithAI = async (htmlContent: string): Promise<(ScrapedUniversity | ScrapedProfessor)[]> => {
+    try {
+      const { data, error } = await supabase.functions.invoke('ai-data-processor', {
+        body: { 
+          text: htmlContent,
+          type: extractionType === 'universities' ? 'extract_universities' : 'extract_professors'
+        }
+      });
+
+      if (error) throw error;
+      if (!data.success) throw new Error(data.error);
+
+      return data.data || [];
+    } catch (error) {
+      console.error('AI extraction error:', error);
+      throw new Error('فشل في معالجة البيانات بالذكاء الاصطناعي');
+    }
+  };
+
+  const extractUniversityData = (html: string): ScrapedUniversity[] => {
     const universities: ScrapedUniversity[] = [];
     
     // إنشاء parser للـ HTML
@@ -126,6 +163,72 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
     return uniqueUniversities.slice(0, 20); // حد أقصى 20 جامعة
   };
 
+  const extractProfessorData = (html: string): ScrapedProfessor[] => {
+    const professors: ScrapedProfessor[] = [];
+    
+    // إنشاء parser للـ HTML
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    
+    // البحث عن أنماط مختلفة لبيانات الأساتذة
+    const professorPatterns = [
+      'table tr',
+      '.professor, .faculty, .staff',
+      '[class*="professor"], [class*="faculty"], [id*="professor"], [id*="faculty"]',
+      'ul li, ol li'
+    ];
+
+    professorPatterns.forEach(pattern => {
+      const elements = doc.querySelectorAll(pattern);
+      
+      elements.forEach(element => {
+        const text = element.textContent?.trim() || '';
+        
+        // البحث عن أسماء الأساتذة
+        const professorMatch = text.match(/(?:دكتور|أستاذ|د\.|prof|dr)\s*\.?\s*([^،,\n]+)/gi);
+        
+        if (professorMatch) {
+          professorMatch.forEach(match => {
+            const nameMatch = match.match(/(?:دكتور|أستاذ|د\.|prof|dr)\s*\.?\s*([^،,\n]+)/i);
+            if (!nameMatch) return;
+            
+            const name = nameMatch[1].trim();
+            
+            // استخراج اللقب العلمي
+            const title = match.includes('أستاذ') ? 'أستاذ' : 'دكتور';
+            
+            // استخراج البريد الإلكتروني
+            const emailMatch = text.match(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/);
+            const email = emailMatch ? emailMatch[1] : undefined;
+            
+            // استخراج المواد
+            const subjectsMatch = text.match(/(?:مادة|مقرر|course|subject)\s*:?\s*([^،,\n]+)/gi);
+            const subjects = subjectsMatch ? subjectsMatch.map(s => s.replace(/(?:مادة|مقرر|course|subject)\s*:?\s*/gi, '').trim()) : [];
+            
+            if (name.length > 2) {
+              professors.push({
+                name,
+                title,
+                email,
+                subjects,
+                university: 'غير محدد',
+                college: 'غير محدد',
+                department: 'غير محدد'
+              });
+            }
+          });
+        }
+      });
+    });
+
+    // إزالة المكررات
+    const uniqueProfessors = professors.filter((professor, index, arr) => 
+      arr.findIndex(p => p.name.toLowerCase() === professor.name.toLowerCase()) === index
+    );
+
+    return uniqueProfessors.slice(0, 15); // حد أقصى 15 أستاذ
+  };
+
   const scrapeWebsite = async () => {
     if (!url || !validateUrl(url)) {
       toast({
@@ -155,20 +258,34 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
         throw new Error('لم يتم العثور على محتوى في الصفحة');
       }
       
-      const extractedData = extractUniversityData(htmlContent, url);
+      let extractedData;
+      
+      if (useAI) {
+        // استخدام الذكاء الاصطناعي لاستخراج البيانات
+        extractedData = await extractDataWithAI(htmlContent);
+      } else {
+        // استخدام الاستخراج التقليدي
+        if (extractionType === 'universities') {
+          extractedData = extractUniversityData(htmlContent);
+        } else {
+          extractedData = extractProfessorData(htmlContent);
+        }
+      }
       
       if (extractedData.length === 0) {
+        const dataType = extractionType === 'universities' ? 'جامعات' : 'أساتذة';
         toast({
-          title: 'لم يتم العثور على بيانات جامعات',
-          description: 'تأكد من أن الرابط يحتوي على معلومات الجامعات',
+          title: `لم يتم العثور على بيانات ${dataType}`,
+          description: `تأكد من أن الرابط يحتوي على معلومات ${dataType}`,
           variant: 'destructive'
         });
       } else {
         setScrapedData(extractedData);
         setSelectedData(new Array(extractedData.length).fill(true));
+        const dataType = extractionType === 'universities' ? 'جامعة' : 'أستاذ';
         toast({
           title: 'تم استخراج البيانات بنجاح',
-          description: `تم العثور على ${extractedData.length} جامعة`,
+          description: `تم العثور على ${extractedData.length} ${dataType}`,
         });
       }
     } catch (error) {
@@ -200,12 +317,13 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
   };
 
   const importSelectedData = async () => {
-    const selectedUniversities = scrapedData.filter((_, index) => selectedData[index]);
+    const selectedItems = scrapedData.filter((_, index) => selectedData[index]);
     
-    if (selectedUniversities.length === 0) {
+    if (selectedItems.length === 0) {
+      const dataType = extractionType === 'universities' ? 'جامعات' : 'أساتذة';
       toast({
-        title: 'لا توجد جامعات مختارة',
-        description: 'يرجى اختيار جامعة واحدة على الأقل',
+        title: `لا توجد ${dataType} مختارة`,
+        description: `يرجى اختيار ${extractionType === 'universities' ? 'جامعة' : 'أستاذ'} واحد على الأقل`,
         variant: 'destructive'
       });
       return;
@@ -215,40 +333,135 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
     let successCount = 0;
     let failedCount = 0;
 
-    for (const university of selectedUniversities) {
+    for (const item of selectedItems) {
       try {
-        const { error } = await supabase
-          .from('universities')
-          .insert([{
-            name: university.name,
-            name_en: university.name_en,
-            city: university.city,
-            region: university.region,
-            website: university.website,
-            logo_url: university.logo_url,
-            students_count: university.students_count || 0,
-            professors_count: university.professors_count || 0,
-            ranking: university.ranking
-          }]);
+        if (extractionType === 'universities') {
+          const university = item as ScrapedUniversity;
+          const { error } = await supabase
+            .from('universities')
+            .insert([{
+              name: university.name,
+              name_en: university.name_en,
+              city: university.city,
+              region: university.region,
+              website: university.website,
+              logo_url: university.logo_url,
+              students_count: university.students_count || 0,
+              professors_count: university.professors_count || 0,
+              ranking: university.ranking
+            }]);
 
-        if (error) {
-          failedCount++;
-          console.error('Error inserting university:', error);
+          if (error) {
+            failedCount++;
+            console.error('Error inserting university:', error);
+          } else {
+            successCount++;
+          }
         } else {
-          successCount++;
+          const professor = item as ScrapedProfessor;
+          
+          // البحث عن الجامعة والكلية والقسم أو إنشاؤهم
+          let universityId, collegeId, departmentId;
+          
+          // البحث عن الجامعة
+          let { data: universityData, error: universityError } = await supabase
+            .from('universities')
+            .select('id')
+            .eq('name', professor.university)
+            .maybeSingle();
+          
+          if (!universityData && !universityError) {
+            const { data: newUni, error: createUniError } = await supabase
+              .from('universities')
+              .insert({ name: professor.university, city: 'غير محدد' })
+              .select('id')
+              .single();
+            
+            if (createUniError) throw createUniError;
+            universityId = newUni.id;
+          } else {
+            universityId = universityData?.id;
+          }
+          
+          // البحث عن الكلية أو إنشاؤها
+          let { data: collegeData, error: collegeError } = await supabase
+            .from('colleges')
+            .select('id')
+            .eq('name', professor.college)
+            .eq('university_id', universityId)
+            .maybeSingle();
+          
+          if (!collegeData && !collegeError) {
+            const { data: newCollege, error: createCollegeError } = await supabase
+              .from('colleges')
+              .insert({ name: professor.college, university_id: universityId })
+              .select('id')
+              .single();
+            
+            if (createCollegeError) throw createCollegeError;
+            collegeId = newCollege.id;
+          } else {
+            collegeId = collegeData?.id;
+          }
+          
+          // البحث عن القسم أو إنشاؤه
+          let { data: deptData, error: deptError } = await supabase
+            .from('departments')
+            .select('id')
+            .eq('name', professor.department)
+            .eq('college_id', collegeId)
+            .maybeSingle();
+          
+          if (!deptData && !deptError) {
+            const { data: newDept, error: createDeptError } = await supabase
+              .from('departments')
+              .insert({ name: professor.department, college_id: collegeId })
+              .select('id')
+              .single();
+            
+            if (createDeptError) throw createDeptError;
+            departmentId = newDept.id;
+          } else {
+            departmentId = deptData?.id;
+          }
+
+          // إدراج الأستاذ
+          const { error: profError } = await supabase
+            .from('professors')
+            .insert([{
+              name: professor.name,
+              name_en: professor.name_en,
+              title: professor.title,
+              email: professor.email,
+              office: professor.office,
+              office_hours: professor.office_hours,
+              bio: professor.bio,
+              subjects: professor.subjects,
+              difficulty_level: professor.difficulty_level || 'متوسط',
+              department_id: departmentId
+            }]);
+
+          if (profError) {
+            failedCount++;
+            console.error('Error inserting professor:', profError);
+          } else {
+            successCount++;
+          }
         }
       } catch (error) {
         failedCount++;
-        console.error('Error inserting university:', error);
+        console.error('Error inserting item:', error);
       }
     }
 
     setImportResults({ success: successCount, failed: failedCount });
     
     if (successCount > 0) {
+      const dataType = extractionType === 'universities' ? 'الجامعات' : 'الأساتذة';
+      const singleType = extractionType === 'universities' ? 'جامعة' : 'أستاذ';
       toast({
-        title: 'تم استيراد الجامعات',
-        description: `تم استيراد ${successCount} جامعة بنجاح${failedCount > 0 ? ` وفشل في ${failedCount}` : ''}`,
+        title: `تم استيراد ${dataType}`,
+        description: `تم استيراد ${successCount} ${singleType} بنجاح${failedCount > 0 ? ` وفشل في ${failedCount}` : ''}`,
       });
       onImportSuccess();
       setScrapedData([]);
@@ -256,7 +469,7 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
     } else {
       toast({
         title: 'فشل في الاستيراد',
-        description: 'لم يتم استيراد أي جامعة',
+        description: `لم يتم استيراد أي ${extractionType === 'universities' ? 'جامعة' : 'أستاذ'}`,
         variant: 'destructive'
       });
     }
@@ -269,10 +482,58 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Globe className="w-5 h-5" />
-          استخراج بيانات الجامعات من الويب
+          استخراج البيانات من الويب - مدعوم بالذكاء الاصطناعي
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>نوع البيانات</Label>
+            <Select value={extractionType} onValueChange={(value: 'universities' | 'professors') => setExtractionType(value)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="universities">
+                  <div className="flex items-center gap-2">
+                    <GraduationCap className="w-4 h-4" />
+                    الجامعات
+                  </div>
+                </SelectItem>
+                <SelectItem value="professors">
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4" />
+                    الأساتذة والدكاترة
+                  </div>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="space-y-2">
+            <Label>طريقة الاستخراج</Label>
+            <Select value={useAI ? 'ai' : 'traditional'} onValueChange={(value) => setUseAI(value === 'ai')}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="traditional">
+                  <div className="flex items-center gap-2">
+                    <Search className="w-4 h-4" />
+                    تقليدي (أسرع)
+                  </div>
+                </SelectItem>
+                <SelectItem value="ai">
+                  <div className="flex items-center gap-2">
+                    <Brain className="w-4 h-4" />
+                    ذكاء اصطناعي (أدق)
+                  </div>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
         <div className="space-y-2">
           <Label htmlFor="url">رابط الموقع</Label>
           <div className="flex gap-2">
@@ -280,7 +541,7 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
               id="url"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://example.com/universities"
+              placeholder={extractionType === 'universities' ? "https://example.com/universities" : "https://example.com/professors"}
               className="flex-1"
             />
             <Button 
@@ -293,7 +554,7 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
             </Button>
           </div>
           <p className="text-sm text-muted-foreground">
-            أدخل رابط صفحة تحتوي على قائمة بالجامعات أو معلومات عنها
+            أدخل رابط صفحة تحتوي على قائمة بـ{extractionType === 'universities' ? 'الجامعات' : 'الأساتذة'} أو معلومات عنها
           </p>
         </div>
 
@@ -301,7 +562,7 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold">
-                الجامعات المستخرجة ({scrapedData.length})
+                {extractionType === 'universities' ? 'الجامعات' : 'الأساتذة'} المستخرجة ({scrapedData.length})
               </h3>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" onClick={selectAll}>
@@ -322,7 +583,7 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
             </div>
 
             <div className="max-h-96 overflow-y-auto space-y-3">
-              {scrapedData.map((university, index) => (
+              {scrapedData.map((item, index) => (
                 <div key={index} className={`p-4 border rounded-lg ${selectedData[index] ? 'bg-blue-50 border-blue-200' : ''}`}>
                   <div className="flex items-start gap-3">
                     <input
@@ -333,30 +594,48 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
                     />
                     
                     <div className="flex-1 space-y-2">
-                      <div className="font-medium text-lg">{university.name}</div>
+                      <div className="font-medium text-lg">{item.name}</div>
                       
-                      <div className="grid grid-cols-2 gap-4 text-sm text-muted-foreground">
-                        <div>المدينة: {university.city}</div>
-                        {university.region && <div>المنطقة: {university.region}</div>}
-                        {university.students_count && <div>عدد الطلاب: {university.students_count.toLocaleString()}</div>}
-                        {university.professors_count && <div>عدد الأساتذة: {university.professors_count.toLocaleString()}</div>}
-                        {university.ranking && <div>الترتيب: {university.ranking}</div>}
-                      </div>
+                      {extractionType === 'universities' ? (
+                        <div className="grid grid-cols-2 gap-4 text-sm text-muted-foreground">
+                          <div>المدينة: {(item as ScrapedUniversity).city}</div>
+                          {(item as ScrapedUniversity).region && <div>المنطقة: {(item as ScrapedUniversity).region}</div>}
+                          {(item as ScrapedUniversity).students_count && <div>عدد الطلاب: {(item as ScrapedUniversity).students_count.toLocaleString()}</div>}
+                          {(item as ScrapedUniversity).professors_count && <div>عدد الأساتذة: {(item as ScrapedUniversity).professors_count.toLocaleString()}</div>}
+                          {(item as ScrapedUniversity).ranking && <div>الترتيب: {(item as ScrapedUniversity).ranking}</div>}
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-4 text-sm text-muted-foreground">
+                          <div>اللقب: {(item as ScrapedProfessor).title}</div>
+                          <div>الجامعة: {(item as ScrapedProfessor).university}</div>
+                          <div>الكلية: {(item as ScrapedProfessor).college}</div>
+                          <div>القسم: {(item as ScrapedProfessor).department}</div>
+                          {(item as ScrapedProfessor).email && <div>البريد: {(item as ScrapedProfessor).email}</div>}
+                          {(item as ScrapedProfessor).difficulty_level && <div>الصعوبة: {(item as ScrapedProfessor).difficulty_level}</div>}
+                        </div>
+                      )}
                       
-                      {university.website && (
+                      {extractionType === 'universities' && (item as ScrapedUniversity).website && (
                         <div className="flex items-center gap-2">
                           <ExternalLink className="w-4 h-4" />
-                          <a href={university.website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-sm">
-                            {university.website}
+                          <a href={(item as ScrapedUniversity).website} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-sm">
+                            {(item as ScrapedUniversity).website}
                           </a>
+                        </div>
+                      )}
+                      
+                      {extractionType === 'professors' && (item as ScrapedProfessor).subjects.length > 0 && (
+                        <div>
+                          <span className="text-sm font-medium">المواد: </span>
+                          <span className="text-sm">{(item as ScrapedProfessor).subjects.join(', ')}</span>
                         </div>
                       )}
                     </div>
                     
-                    {university.logo_url && (
+                    {extractionType === 'universities' && (item as ScrapedUniversity).logo_url && (
                       <img 
-                        src={university.logo_url} 
-                        alt={`شعار ${university.name}`}
+                        src={(item as ScrapedUniversity).logo_url} 
+                        alt={`شعار ${item.name}`}
                         className="w-12 h-12 object-contain rounded"
                         onError={(e) => {
                           (e.target as HTMLImageElement).style.display = 'none';
@@ -373,7 +652,7 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
         {importResults.success > 0 && (
           <div className="flex items-center gap-2 p-3 bg-green-50 text-green-700 rounded-lg">
             <CheckCircle className="w-4 h-4" />
-            <span>تم استيراد {importResults.success} جامعة بنجاح</span>
+            <span>تم استيراد {importResults.success} {extractionType === 'universities' ? 'جامعة' : 'أستاذ'} بنجاح</span>
             {importResults.failed > 0 && (
               <span className="text-yellow-600">• فشل في {importResults.failed}</span>
             )}
@@ -386,10 +665,12 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
             <div className="text-sm">
               <strong>ملاحظات مهمة:</strong>
               <ul className="mt-2 space-y-1">
-                <li>• تأكد من أن الموقع يحتوي على معلومات الجامعات بتنسيق واضح</li>
+                <li>• تأكد من أن الموقع يحتوي على معلومات {extractionType === 'universities' ? 'الجامعات' : 'الأساتذة'} بتنسيق واضح</li>
+                <li>• استخدم الذكاء الاصطناعي للحصول على نتائج أدق وأشمل</li>
                 <li>• بعض المواقع قد تمنع الاستخراج المباشر لأسباب أمنية</li>
                 <li>• راجع البيانات المستخرجة قبل الاستيراد للتأكد من صحتها</li>
-                <li>• يتم استخراج حد أقصى 20 جامعة في كل عملية</li>
+                <li>• {extractionType === 'universities' ? 'يتم استخراج حد أقصى 20 جامعة' : 'يتم استخراج حد أقصى 15 أستاذ'} في كل عملية</li>
+                <li>• الذكاء الاصطناعي يمكنه فهم تنسيقات مختلفة ومعقدة من البيانات</li>
               </ul>
             </div>
           </div>

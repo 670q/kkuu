@@ -159,14 +159,18 @@ const ProfessorRating = () => {
                 </div>
                 
                 <div className="flex space-x-2 space-x-reverse">
-                  <Button variant="outline" size="sm" className="flex-1">
-                    <Star className="w-4 h-4 ml-1" />
-                    قيّم
-                  </Button>
-                  <Button size="sm" className="flex-1 bg-gradient-primary hover:opacity-90">
-                    <MessageCircle className="w-4 h-4 ml-1" />
-                    التفاصيل
-                  </Button>
+                  <Link to="/professors">
+                    <Button variant="outline" size="sm" className="flex-1">
+                      <Star className="w-4 h-4 ml-1" />
+                      قيّم
+                    </Button>
+                  </Link>
+                  <Link to="/professors">
+                    <Button size="sm" className="flex-1 bg-gradient-primary hover:opacity-90">
+                      <MessageCircle className="w-4 h-4 ml-1" />
+                      التفاصيل
+                    </Button>
+                  </Link>
                 </div>
               </CardContent>
             </Card>

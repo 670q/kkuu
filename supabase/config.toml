@@ -1,1 +1,4 @@
 project_id = "gkwtpkzeopcowenvggqz"
+
+[functions.ai-data-processor]
+verify_jwt = false
