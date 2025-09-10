@@ -13,12 +13,12 @@ serve(async (req) => {
   }
 
   try {
-    const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY');
-    if (!OPENAI_API_KEY) {
-      throw new Error('OPENAI_API_KEY is not set');
+    const OPENROUTER_API_KEY = Deno.env.get('OPENROUTER_API_KEY');
+    if (!OPENROUTER_API_KEY) {
+      throw new Error('OPENROUTER_API_KEY is not set');
     }
 
-    const { text, type = 'extract_universities' } = await req.json();
+    const { text, type = 'extract_universities', model = 'anthropic/claude-3.5-haiku' } = await req.json();
     
     let systemPrompt = '';
     
@@ -66,14 +66,16 @@ serve(async (req) => {
       - لا تضع أي تفسيرات، فقط JSON`;
     }
 
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${OPENAI_API_KEY}`,
+        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
+        'HTTP-Referer': 'https://gkwtpkzeopcowenvggqz.supabase.co',
+        'X-Title': 'AI Data Processor'
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
+        model: model,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: text }
@@ -85,8 +87,8 @@ serve(async (req) => {
 
     if (!response.ok) {
       const error = await response.text();
-      console.error('OpenAI API error:', error);
-      throw new Error(`OpenAI API error: ${response.status}`);
+      console.error('OpenRouter API error:', error);
+      throw new Error(`OpenRouter API error: ${response.status}`);
     }
 
     const data = await response.json();
