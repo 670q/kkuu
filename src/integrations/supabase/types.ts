@@ -126,6 +126,69 @@ export type Database = {
         }
         Relationships: []
       }
+      professor_requests: {
+        Row: {
+          admin_notes: string | null
+          bio: string | null
+          college_id: string
+          created_at: string
+          department_id: string
+          difficulty_level: string | null
+          email: string | null
+          id: string
+          name: string
+          name_en: string | null
+          office: string | null
+          office_hours: string | null
+          requested_by: string
+          status: string
+          subjects: string[] | null
+          title: string | null
+          university_id: string
+          updated_at: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          bio?: string | null
+          college_id: string
+          created_at?: string
+          department_id: string
+          difficulty_level?: string | null
+          email?: string | null
+          id?: string
+          name: string
+          name_en?: string | null
+          office?: string | null
+          office_hours?: string | null
+          requested_by: string
+          status?: string
+          subjects?: string[] | null
+          title?: string | null
+          university_id: string
+          updated_at?: string
+        }
+        Update: {
+          admin_notes?: string | null
+          bio?: string | null
+          college_id?: string
+          created_at?: string
+          department_id?: string
+          difficulty_level?: string | null
+          email?: string | null
+          id?: string
+          name?: string
+          name_en?: string | null
+          office?: string | null
+          office_hours?: string | null
+          requested_by?: string
+          status?: string
+          subjects?: string[] | null
+          title?: string | null
+          university_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       professors: {
         Row: {
           bio: string | null

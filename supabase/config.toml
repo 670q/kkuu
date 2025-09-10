@@ -2,3 +2,6 @@ project_id = "gkwtpkzeopcowenvggqz"
 
 [functions.ai-data-processor]
 verify_jwt = false
+
+[functions.openrouter-models]
+verify_jwt = false

@@ -9,6 +9,8 @@ import { Badge } from '@/components/ui/badge';
 import { Star, Search, Filter, ThumbsUp, MessageCircle, ArrowRight } from 'lucide-react';
 import NotificationBanner from '@/components/NotificationBanner';
 import professorIcon from '@/assets/professor-icon.jpg';
+import ProfessorRating from '@/components/ProfessorRating';
+import { ProfessorRequestDialog } from '@/components/ProfessorRequestDialog';
 
 interface Professor {
   id: string;
@@ -253,9 +255,12 @@ const Professors = () => {
 
         <NotificationBanner />
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold mb-4">تقييم الدكاترة</h1>
+          <div className="flex flex-col md:flex-row items-center justify-center gap-4 mb-4">
+            <h1 className="text-4xl font-bold">تقييم الدكاترة</h1>
+            <ProfessorRequestDialog />
+          </div>
           <p className="text-muted-foreground text-lg">
-            اكتشف آراء الطلاب عن الدكاترة واختر الأنسب لك
+            اكتشف آراء الطلاب عن الدكاترة واختر الأنسب لك، أو اطلب إضافة دكتور جديد
           </p>
         </div>
 

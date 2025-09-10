@@ -50,6 +50,7 @@ interface AIModel {
   modalities: string[];
   is_free?: boolean;
   has_internet_access?: boolean;
+  description?: string;
 }
 
 interface WebScraperProps {
@@ -78,8 +79,18 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
     const loadModels = async () => {
       setIsLoadingModels(true);
       try {
-        // Simulated model data (in a real app, this would come from OpenRouter API)
-        const models: AIModel[] = [
+        const { data, error } = await supabase.functions.invoke('openrouter-models');
+        
+        if (error) throw error;
+        if (data.success) {
+          setAvailableModels(data.models);
+        } else {
+          throw new Error(data.error);
+        }
+      } catch (error) {
+        console.error('Error loading models:', error);
+        // Fallback to static models if API fails
+        const fallbackModels = [
           {
             id: 'anthropic/claude-3.5-haiku',
             name: 'Claude 3.5 Haiku',
@@ -91,16 +102,6 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
             has_internet_access: false
           },
           {
-            id: 'google/gemini-flash-1.5',
-            name: 'Gemini Flash 1.5',
-            provider: 'Google',
-            pricing: { prompt: 0.075, completion: 0.3 },
-            context_length: 1000000,
-            modalities: ['text', 'image'],
-            is_free: false,
-            has_internet_access: true
-          },
-          {
             id: 'meta-llama/llama-3.2-3b-instruct:free',
             name: 'Llama 3.2 3B Instruct',
             provider: 'Meta',
@@ -109,48 +110,18 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
             modalities: ['text'],
             is_free: true,
             has_internet_access: false
-          },
-          {
-            id: 'openai/gpt-4o-mini',
-            name: 'GPT-4o Mini',
-            provider: 'OpenAI',
-            pricing: { prompt: 0.15, completion: 0.6 },
-            context_length: 128000,
-            modalities: ['text', 'image'],
-            is_free: false,
-            has_internet_access: false
-          },
-          {
-            id: 'perplexity/llama-3.1-sonar-large-128k-online',
-            name: 'Llama 3.1 Sonar Large (Online)',
-            provider: 'Perplexity',
-            pricing: { prompt: 1, completion: 1 },
-            context_length: 127072,
-            modalities: ['text'],
-            is_free: false,
-            has_internet_access: true
-          },
-          {
-            id: 'qwen/qwen-2.5-7b-instruct:free',
-            name: 'Qwen 2.5 7B Instruct',
-            provider: 'Alibaba',
-            pricing: { prompt: 0, completion: 0 },
-            context_length: 32768,
-            modalities: ['text'],
-            is_free: true,
-            has_internet_access: false
           }
         ];
-        setAvailableModels(models);
-      } catch (error) {
-        console.error('Error loading models:', error);
+        setAvailableModels(fallbackModels);
       } finally {
         setIsLoadingModels(false);
       }
     };
 
-    loadModels();
-  }, []);
+    if (useAI) {
+      loadModels();
+    }
+  }, [useAI]);
 
   const validateUrl = (urlString: string): boolean => {
     try {
@@ -713,40 +684,38 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
               </div>
             </div>
 
-            {/* Model Selection */}
+          {/* Model Selection */}
             <div className="space-y-2">
               <Label>اختر نموذج الذكاء الاصطناعي</Label>
               <Select value={selectedModel} onValueChange={setSelectedModel} disabled={isLoadingModels}>
                 <SelectTrigger>
                   <SelectValue placeholder={isLoadingModels ? "جاري تحميل النماذج..." : "اختر نموذجاً"} />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="max-h-60">
                   {filteredModels.map((model) => (
                     <SelectItem key={model.id} value={model.id}>
-                      <div className="flex items-center justify-between w-full">
-                        <div className="flex flex-col items-start">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium">{model.name}</span>
-                            <Badge variant="outline" className="text-xs">
-                              {model.provider}
+                      <div className="flex flex-col items-start py-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="font-medium text-sm">{model.name}</span>
+                          <Badge variant="outline" className="text-xs">
+                            {model.provider}
+                          </Badge>
+                          {model.is_free && (
+                            <Badge variant="secondary" className="text-xs bg-green-100 text-green-800">
+                              <DollarSign className="w-3 h-3 mr-1" />
+                              مجاني
                             </Badge>
-                            {model.is_free && (
-                              <Badge variant="secondary" className="text-xs bg-green-100 text-green-800">
-                                <DollarSign className="w-3 h-3 mr-1" />
-                                مجاني
-                              </Badge>
-                            )}
-                            {model.has_internet_access && (
-                              <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800">
-                                <Globe2 className="w-3 h-3 mr-1" />
-                                إنترنت
-                              </Badge>
-                            )}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            السياق: {model.context_length.toLocaleString()} • 
-                            {!model.is_free && ` السعر: $${model.pricing.prompt}/$${model.pricing.completion}`}
-                          </div>
+                          )}
+                          {model.has_internet_access && (
+                            <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800">
+                              <Globe2 className="w-3 h-3 mr-1" />
+                              إنترنت
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          السياق: {model.context_length.toLocaleString()} • 
+                          {model.is_free ? ' مجاني' : ` $${(model.pricing.prompt/1000000).toFixed(3)}/$${(model.pricing.completion/1000000).toFixed(3)} لكل مليون رمز`}
                         </div>
                       </div>
                     </SelectItem>
@@ -775,9 +744,14 @@ const WebScraper = ({ onImportSuccess }: WebScraperProps) => {
                       <div className="text-sm text-muted-foreground">
                         طول السياق: {model.context_length.toLocaleString()} رمز • 
                         الوسائط: {model.modalities.join(', ')} • 
-                        {model.is_free ? 'مجاني' : `$${model.pricing.prompt}/$${model.pricing.completion}`}
+                        {model.is_free ? 'مجاني' : `$${(model.pricing.prompt/1000000).toFixed(3)}/$${(model.pricing.completion/1000000).toFixed(3)} لكل مليون رمز`}
                         {model.has_internet_access && ' • يدعم الوصول للإنترنت'}
                       </div>
+                      {model.description && (
+                        <div className="text-xs text-muted-foreground">
+                          {model.description}
+                        </div>
+                      )}
                     </div>
                   );
                 })()}
