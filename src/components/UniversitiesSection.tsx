@@ -126,17 +126,17 @@ const UniversitiesSection = () => {
                   onOpenChange={() => setExpandedUniversity(expandedUniversity === university.id ? null : university.id)}
                 >
                   <CollapsibleTrigger asChild>
-                    <Button variant="ghost" className="w-full justify-between p-2 h-auto">
+                    <Button variant="ghost" className="w-full justify-between p-2 h-auto hover:bg-accent">
                       <span className="text-sm font-medium">
                         عرض الكليات والتخصصات ({university.colleges?.length || 0} كلية)
                       </span>
-                      <ChevronDown className={`h-4 w-4 transition-transform ${
+                      <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${
                         expandedUniversity === university.id ? 'transform rotate-180' : ''
                       }`} />
                     </Button>
                   </CollapsibleTrigger>
                   
-                  <CollapsibleContent className="space-y-3 mt-2">
+                  <CollapsibleContent className="space-y-3 mt-2 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0">
                     {university.colleges && university.colleges.length > 0 ? (
                       university.colleges.map((college) => (
                         <div key={college.id} className="border rounded-lg p-3 bg-muted/20">

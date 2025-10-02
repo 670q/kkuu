@@ -26,9 +26,11 @@ const HeroSection = () => {
           </p>
           
           <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
-            <Button size="lg" className="bg-white text-primary hover:bg-white/90 shadow-large">
-              <Star className="w-5 h-5 ml-2" />
-              ابدأ التقييم الآن
+            <Button size="lg" className="bg-white text-primary hover:bg-white/90 shadow-large" asChild>
+              <a href="/professors">
+                <Star className="w-5 h-5 ml-2" />
+                ابدأ التقييم الآن
+              </a>
             </Button>
             <Button size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-primary" asChild>
               <a href="/gpa">
@@ -40,23 +42,23 @@ const HeroSection = () => {
           </div>
           
           <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
-            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-6 shadow-medium">
+            <a href="/professors" className="bg-white/10 backdrop-blur-sm rounded-lg p-6 shadow-medium hover:bg-white/20 transition-all cursor-pointer">
               <Star className="w-12 h-12 text-secondary mb-4 mx-auto" />
               <h3 className="text-xl font-bold mb-2">تقييم الدكاترة</h3>
               <p className="opacity-90">اطلع على تقييمات وآراء الطلاب عن الدكاترة في جامعتك</p>
-            </div>
+            </a>
             
-            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-6 shadow-medium">
+            <a href="/gpa" className="bg-white/10 backdrop-blur-sm rounded-lg p-6 shadow-medium hover:bg-white/20 transition-all cursor-pointer">
               <Calculator className="w-12 h-12 text-secondary mb-4 mx-auto" />
               <h3 className="text-xl font-bold mb-2">حساب المعدل</h3>
               <p className="opacity-90">احسب معدلك الفصلي والتراكمي بسهولة ودقة</p>
-            </div>
+            </a>
             
-            <div className="bg-white/10 backdrop-blur-sm rounded-lg p-6 shadow-medium">
+            <a href="/summaries" className="bg-white/10 backdrop-blur-sm rounded-lg p-6 shadow-medium hover:bg-white/20 transition-all cursor-pointer">
               <BookOpen className="w-12 h-12 text-secondary mb-4 mx-auto" />
-              <h3 className="text-xl font-bold mb-2">خدمات طلابية</h3>
-              <p className="opacity-90">ملفات، جداول، ومنتدى للتواصل مع الطلاب</p>
-            </div>
+              <h3 className="text-xl font-bold mb-2">الملخصات والمراجع</h3>
+              <p className="opacity-90">مكتبة شاملة من الملخصات والمراجع الأكاديمية</p>
+            </a>
           </div>
         </div>
       </div>

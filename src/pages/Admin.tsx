@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import SummaryRequestsTab from '@/components/SummaryRequestsTab';
+import { ProfessorRequestsTab } from '@/components/ProfessorRequestsTab';
 import { 
   Plus, 
   University, 
@@ -798,7 +799,7 @@ const Admin = () => {
         </div>
 
         <Tabs defaultValue="universities" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-6 lg:grid-cols-11">
+          <TabsList className="grid w-full grid-cols-6 lg:grid-cols-12">
             <TabsTrigger value="universities" className="flex items-center gap-1 text-xs">
               <University className="h-3 w-3" />
               الجامعات
@@ -814,6 +815,10 @@ const Admin = () => {
             <TabsTrigger value="professors" className="flex items-center gap-1 text-xs">
               <Users className="h-3 w-3" />
               الدكاترة
+            </TabsTrigger>
+            <TabsTrigger value="professor-requests" className="flex items-center gap-1 text-xs">
+              <Users className="h-3 w-3" />
+              طلبات دكاترة
             </TabsTrigger>
             <TabsTrigger value="professor-import" className="flex items-center gap-1 text-xs">
               <Upload className="h-3 w-3" />
@@ -1469,6 +1474,11 @@ const Admin = () => {
                 </Card>
               ))}
             </div>
+          </TabsContent>
+
+          {/* Professor Requests Tab */}
+          <TabsContent value="professor-requests" className="space-y-6">
+            <ProfessorRequestsTab />
           </TabsContent>
 
           {/* Services Tab */}
