@@ -106,6 +106,46 @@ const Summaries = () => {
     }
   };
 
+  const handleDownload = async (fileUrl: string, fileName: string) => {
+    try {
+      // Extract the file path from the full URL
+      const urlParts = fileUrl.split('/summaries/');
+      if (urlParts.length < 2) {
+        throw new Error('Invalid file URL');
+      }
+      const filePath = urlParts[1];
+
+      // Get a signed URL with download option
+      const { data, error } = await supabase.storage
+        .from('summaries')
+        .createSignedUrl(filePath, 60, {
+          download: fileName || true
+        });
+
+      if (error) throw error;
+
+      // Download the file using the signed URL
+      const link = document.createElement('a');
+      link.href = data.signedUrl;
+      link.download = fileName || 'file';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      toast({
+        title: "جاري التحميل",
+        description: "تم بدء تحميل الملف"
+      });
+    } catch (error) {
+      console.error('Error downloading file:', error);
+      toast({
+        title: "خطأ في التحميل",
+        description: "حدث خطأ أثناء تحميل الملف",
+        variant: "destructive"
+      });
+    }
+  };
+
   const getUniqueSubjects = () => {
     const subjects = summaries.map(s => s.subject).filter(Boolean);
     return ['all', ...Array.from(new Set(subjects))];
@@ -235,11 +275,12 @@ const Summaries = () => {
                         </a>
                       </Button>
                     ) : summary.file_url ? (
-                      <Button className="flex-1" asChild>
-                        <a href={summary.file_url} target="_blank" rel="noopener noreferrer">
-                          <Download className="w-4 h-4 ml-2" />
-                          تحميل
-                        </a>
+                      <Button 
+                        className="flex-1"
+                        onClick={() => handleDownload(summary.file_url!, summary.file_name || summary.title)}
+                      >
+                        <Download className="w-4 h-4 ml-2" />
+                        تحميل
                       </Button>
                     ) : (
                       <Button className="flex-1" disabled>
