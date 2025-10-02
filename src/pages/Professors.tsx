@@ -148,6 +148,16 @@ const Professors = () => {
   const filterAndSortProfessors = () => {
     let filtered = professors;
 
+    // Remove duplicates by professor name and department
+    const uniqueProfessors = new Map();
+    filtered.forEach(professor => {
+      const key = `${professor.name}-${professor.departments.name}-${professor.departments.colleges.name}-${professor.departments.colleges.universities.name}`;
+      if (!uniqueProfessors.has(key)) {
+        uniqueProfessors.set(key, professor);
+      }
+    });
+    filtered = Array.from(uniqueProfessors.values());
+
     // Search filter
     if (searchQuery) {
       filtered = filtered.filter(professor =>
@@ -255,13 +265,15 @@ const Professors = () => {
 
         <NotificationBanner />
         <div className="text-center mb-8">
-          <div className="flex flex-col md:flex-row items-center justify-center gap-4 mb-4">
-            <h1 className="text-4xl font-bold">تقييم الدكاترة</h1>
+          <h1 className="text-4xl font-bold mb-4">تقييم الدكاترة</h1>
+          <p className="text-muted-foreground text-lg mb-6">
+            اكتشف آراء الطلاب عن الدكاترة واختر الأنسب لك
+          </p>
+          
+          {/* Professor Request Button - Prominent */}
+          <div className="flex justify-center">
             <ProfessorRequestDialog />
           </div>
-          <p className="text-muted-foreground text-lg">
-            اكتشف آراء الطلاب عن الدكاترة واختر الأنسب لك، أو اطلب إضافة دكتور جديد
-          </p>
         </div>
 
         {/* Search and Filter Section */}

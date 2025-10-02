@@ -196,8 +196,11 @@ export const ProfessorRequestDialog = () => {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="flex items-center gap-2">
-          <UserPlus className="w-4 h-4" />
+        <Button 
+          size="lg"
+          className="bg-gradient-primary hover:opacity-90 text-white shadow-large text-lg px-8 py-6 h-auto"
+        >
+          <UserPlus className="w-5 h-5 ml-2" />
           طلب إضافة دكتور
         </Button>
       </DialogTrigger>
