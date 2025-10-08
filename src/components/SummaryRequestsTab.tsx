@@ -42,6 +42,56 @@ const SummaryRequestsTab = ({ onApprovalSuccess }: SummaryRequestsTabProps) => {
     fetchRequests();
   }, []);
 
+  const approveAllRequests = async () => {
+    if (!confirm('هل أنت متأكد من قبول جميع طلبات الملخصات المعلقة؟')) return;
+
+    try {
+      const pendingRequests = requests.filter(r => r.status === 'pending');
+
+      // إضافة جميع الملخصات
+      for (const request of pendingRequests) {
+        await supabase
+          .from('summaries')
+          .insert([{
+            title: request.title,
+            description: request.description,
+            subject: request.subject,
+            file_url: request.file_url,
+            file_name: request.file_name,
+            link_url: request.link_url,
+            university_id: request.university_id,
+            college_id: request.college_id,
+            department_id: request.department_id,
+            uploaded_by: request.uploaded_by,
+            is_approved: true
+          }]);
+      }
+
+      // تحديث حالة جميع الطلبات
+      const { error } = await supabase
+        .from('summary_requests')
+        .update({ status: 'approved' })
+        .eq('status', 'pending');
+
+      if (error) throw error;
+
+      toast({
+        title: 'تم قبول جميع الطلبات',
+        description: `تم إضافة ${pendingRequests.length} ملخص بنجاح`
+      });
+
+      fetchRequests();
+      onApprovalSuccess?.();
+    } catch (error) {
+      console.error('Error approving all requests:', error);
+      toast({
+        title: 'خطأ',
+        description: 'فشل في قبول بعض الطلبات',
+        variant: 'destructive'
+      });
+    }
+  };
+
   const fetchRequests = async () => {
     try {
       const { data, error } = await supabase
@@ -164,13 +214,26 @@ const SummaryRequestsTab = ({ onApprovalSuccess }: SummaryRequestsTabProps) => {
     return <div className="text-center py-8">جاري تحميل طلبات الملخصات...</div>;
   }
 
+  const pendingRequestsCount = requests.filter(r => r.status === 'pending').length;
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">طلبات رفع الملخصات</h2>
-        <div className="text-sm text-muted-foreground">
-          إجمالي الطلبات: {requests.length}
+        <div>
+          <h2 className="text-2xl font-bold">طلبات رفع الملخصات</h2>
+          <div className="text-sm text-muted-foreground">
+            إجمالي الطلبات: {requests.length}
+          </div>
         </div>
+        {pendingRequestsCount > 0 && (
+          <Button 
+            onClick={approveAllRequests}
+            className="bg-gradient-primary hover:opacity-90"
+          >
+            <CheckCircle className="h-4 w-4 ml-2" />
+            قبول الكل ({pendingRequestsCount})
+          </Button>
+        )}
       </div>
 
       <div className="grid gap-6">

@@ -56,7 +56,6 @@ const ProfessorDetail = () => {
   const [newRating, setNewRating] = useState(5);
   const [difficulty, setDifficulty] = useState(2); // 1=سهل, 2=متوسط, 3=صعب
   const [wouldTakeAgain, setWouldTakeAgain] = useState<boolean | null>(null);
-  const [comment, setComment] = useState('');
   const [subject, setSubject] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -126,7 +125,7 @@ const ProfessorDetail = () => {
       return;
     }
 
-    if (!comment.trim() || !subject.trim() || wouldTakeAgain === null) {
+    if (!subject.trim() || wouldTakeAgain === null) {
       toast({
         title: "خطأ",
         description: "يرجى ملء جميع الحقول المطلوبة",
@@ -145,7 +144,7 @@ const ProfessorDetail = () => {
           rating: newRating,
           difficulty,
           would_take_again: wouldTakeAgain,
-          comment: comment.trim(),
+          comment: null,
           subject: subject.trim(),
           is_approved: false,
         });
@@ -161,7 +160,6 @@ const ProfessorDetail = () => {
       setNewRating(5);
       setDifficulty(2);
       setWouldTakeAgain(null);
-      setComment('');
       setSubject('');
     } catch (error) {
       console.error('Error submitting rating:', error);
@@ -377,16 +375,6 @@ const ProfessorDetail = () => {
                     لا
                   </Button>
                 </div>
-              </div>
-
-              <div>
-                <label className="block mb-2 font-medium">التعليق</label>
-                <Textarea
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="شارك تجربتك مع هذا الدكتور..."
-                  rows={4}
-                />
               </div>
 
               <Button

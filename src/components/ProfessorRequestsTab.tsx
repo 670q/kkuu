@@ -56,6 +56,60 @@ export const ProfessorRequestsTab = () => {
     loadRequests();
   }, []);
 
+  const approveAllRequests = async () => {
+    if (!confirm('هل أنت متأكد من قبول جميع طلبات الدكاترة المعلقة؟')) return;
+
+    setIsProcessing(true);
+    try {
+      const pendingRequests = requests.filter(r => r.status === 'pending');
+      
+      // إضافة جميع الدكاترة
+      for (const request of pendingRequests) {
+        await supabase
+          .from('professors')
+          .insert([{
+            name: request.name,
+            name_en: request.name_en,
+            title: request.title,
+            email: request.email,
+            office: request.office,
+            office_hours: request.office_hours,
+            bio: request.bio,
+            subjects: request.subjects,
+            difficulty_level: request.difficulty_level,
+            department_id: request.department_id
+          }]);
+      }
+
+      // تحديث حالة جميع الطلبات
+      const { error } = await supabase
+        .from('professor_requests')
+        .update({ 
+          status: 'approved',
+          updated_at: new Date().toISOString()
+        })
+        .eq('status', 'pending');
+
+      if (error) throw error;
+
+      toast({
+        title: 'تم قبول جميع الطلبات',
+        description: `تم إضافة ${pendingRequests.length} دكتور بنجاح`
+      });
+
+      loadRequests();
+    } catch (error) {
+      console.error('Error approving all requests:', error);
+      toast({
+        title: 'خطأ',
+        description: 'فشل في قبول بعض الطلبات',
+        variant: 'destructive'
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const loadRequests = async () => {
     try {
       const { data: requests, error: requestsError } = await supabase
@@ -183,13 +237,27 @@ export const ProfessorRequestsTab = () => {
     );
   }
 
+  const pendingRequestsCount = requests.filter(r => r.status === 'pending').length;
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <UserPlus className="h-5 w-5" />
-          طلبات إضافة الدكاترة ({requests.length})
-        </CardTitle>
+        <div className="flex justify-between items-center">
+          <CardTitle className="flex items-center gap-2">
+            <UserPlus className="h-5 w-5" />
+            طلبات إضافة الدكاترة ({requests.length})
+          </CardTitle>
+          {pendingRequestsCount > 0 && (
+            <Button 
+              onClick={approveAllRequests}
+              disabled={isProcessing}
+              className="bg-gradient-primary hover:opacity-90"
+            >
+              <Check className="h-4 w-4 ml-2" />
+              قبول الكل ({pendingRequestsCount})
+            </Button>
+          )}
+        </div>
       </CardHeader>
       <CardContent>
         {requests.length === 0 ? (

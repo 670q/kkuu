@@ -675,6 +675,32 @@ const Admin = () => {
     }
   };
 
+  const approveAllRatings = async () => {
+    if (!confirm('هل أنت متأكد من قبول جميع التقييمات المعلقة؟')) return;
+
+    try {
+      const { error } = await supabase
+        .from('ratings')
+        .update({ is_approved: true })
+        .eq('is_approved', false);
+      
+      if (error) throw error;
+
+      toast({ 
+        title: 'تم قبول جميع التقييمات', 
+        description: `تم قبول ${pendingRatings.length} تقييم بنجاح`
+      });
+      fetchData();
+    } catch (error) {
+      console.error('Error approving all ratings:', error);
+      toast({
+        title: 'خطأ',
+        description: 'حدث خطأ في قبول التقييمات',
+        variant: 'destructive',
+      });
+    }
+  };
+
   const addNotification = async () => {
     if (!notificationForm.title.trim() || !notificationForm.message.trim()) {
       toast({
@@ -1894,7 +1920,18 @@ const Admin = () => {
           <TabsContent value="ratings" className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>التقييمات المعلقة ({pendingRatings.length})</CardTitle>
+                <div className="flex justify-between items-center">
+                  <CardTitle>التقييمات المعلقة ({pendingRatings.length})</CardTitle>
+                  {pendingRatings.length > 0 && (
+                    <Button 
+                      onClick={approveAllRatings}
+                      className="bg-gradient-primary hover:opacity-90"
+                    >
+                      <Check className="h-4 w-4 ml-2" />
+                      قبول الكل
+                    </Button>
+                  )}
+                </div>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
