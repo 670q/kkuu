@@ -34,6 +34,9 @@ interface Profile {
 const Summaries = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedUniversity, setSelectedUniversity] = useState('all');
+  const [selectedCollege, setSelectedCollege] = useState('all');
+  const [selectedDepartment, setSelectedDepartment] = useState('all');
   const [summaries, setSummaries] = useState<Summary[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -151,6 +154,30 @@ const Summaries = () => {
     return ['all', ...Array.from(new Set(subjects))];
   };
 
+  const getUniqueUniversities = () => {
+    const universities = summaries.map(s => s.universities?.name).filter(Boolean);
+    return ['all', ...Array.from(new Set(universities))];
+  };
+
+  const getUniqueColleges = () => {
+    const colleges = summaries
+      .filter(s => selectedUniversity === 'all' || s.universities?.name === selectedUniversity)
+      .map(s => s.colleges?.name)
+      .filter(Boolean);
+    return ['all', ...Array.from(new Set(colleges))];
+  };
+
+  const getUniqueDepartments = () => {
+    const departments = summaries
+      .filter(s => 
+        (selectedUniversity === 'all' || s.universities?.name === selectedUniversity) &&
+        (selectedCollege === 'all' || s.colleges?.name === selectedCollege)
+      )
+      .map(s => s.departments?.name)
+      .filter(Boolean);
+    return ['all', ...Array.from(new Set(departments))];
+  };
+
   const filteredSummaries = summaries.filter(summary => {
     const searchTerm = searchQuery.toLowerCase();
     const matchesSearch = 
@@ -159,7 +186,11 @@ const Summaries = () => {
       summary.subject?.toLowerCase().includes(searchTerm);
     
     const matchesCategory = selectedCategory === 'all' || summary.subject === selectedCategory;
-    return matchesSearch && matchesCategory;
+    const matchesUniversity = selectedUniversity === 'all' || summary.universities?.name === selectedUniversity;
+    const matchesCollege = selectedCollege === 'all' || summary.colleges?.name === selectedCollege;
+    const matchesDepartment = selectedDepartment === 'all' || summary.departments?.name === selectedDepartment;
+    
+    return matchesSearch && matchesCategory && matchesUniversity && matchesCollege && matchesDepartment;
   });
 
   return (
@@ -188,7 +219,7 @@ const Summaries = () => {
         </div>
 
         {/* Search and Filter */}
-        <div className="flex flex-col md:flex-row gap-4 mb-8">
+        <div className="flex flex-col gap-4 mb-8">
           <div className="flex-1 relative">
             <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
             <Input
@@ -198,20 +229,75 @@ const Summaries = () => {
               className="pr-10"
             />
           </div>
-          <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-            <SelectTrigger className="w-full md:w-48">
-              <Filter className="w-4 h-4 ml-2" />
-              <SelectValue placeholder="اختر المادة" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">جميع المواد</SelectItem>
-              {getUniqueSubjects().slice(1).map((subject) => (
-                <SelectItem key={subject} value={subject!}>
-                  {subject}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Select value={selectedUniversity} onValueChange={(value) => {
+              setSelectedUniversity(value);
+              setSelectedCollege('all');
+              setSelectedDepartment('all');
+            }}>
+              <SelectTrigger>
+                <Filter className="w-4 h-4 ml-2" />
+                <SelectValue placeholder="اختر الجامعة" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">جميع الجامعات</SelectItem>
+                {getUniqueUniversities().slice(1).map((university) => (
+                  <SelectItem key={university} value={university!}>
+                    {university}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={selectedCollege} onValueChange={(value) => {
+              setSelectedCollege(value);
+              setSelectedDepartment('all');
+            }}>
+              <SelectTrigger>
+                <Filter className="w-4 h-4 ml-2" />
+                <SelectValue placeholder="اختر الكلية" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">جميع الكليات</SelectItem>
+                {getUniqueColleges().slice(1).map((college) => (
+                  <SelectItem key={college} value={college!}>
+                    {college}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
+              <SelectTrigger>
+                <Filter className="w-4 h-4 ml-2" />
+                <SelectValue placeholder="اختر القسم" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">جميع الأقسام</SelectItem>
+                {getUniqueDepartments().slice(1).map((department) => (
+                  <SelectItem key={department} value={department!}>
+                    {department}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+              <SelectTrigger>
+                <Filter className="w-4 h-4 ml-2" />
+                <SelectValue placeholder="اختر المادة" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">جميع المواد</SelectItem>
+                {getUniqueSubjects().slice(1).map((subject) => (
+                  <SelectItem key={subject} value={subject!}>
+                    {subject}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         {/* Results Count */}
@@ -308,6 +394,9 @@ const Summaries = () => {
               onClick={() => {
                 setSearchQuery('');
                 setSelectedCategory('all');
+                setSelectedUniversity('all');
+                setSelectedCollege('all');
+                setSelectedDepartment('all');
               }}
             >
               مسح الفلاتر
