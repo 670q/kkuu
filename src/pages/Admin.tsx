@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import ProfessorImport from '@/components/ProfessorImport';
 import WebScraper from '@/components/WebScraper';
+import UniversityDataImport from '@/components/UniversityDataImport';
 
 interface University {
   id: string;
@@ -830,6 +831,10 @@ const Admin = () => {
               <University className="h-3 w-3" />
               الجامعات
             </TabsTrigger>
+            <TabsTrigger value="import-data" className="flex items-center gap-1 text-xs">
+              <Upload className="h-3 w-3" />
+              استيراد
+            </TabsTrigger>
             <TabsTrigger value="colleges" className="flex items-center gap-1 text-xs">
               <Building2 className="h-3 w-3" />
               الكليات
@@ -842,18 +847,6 @@ const Admin = () => {
               <Users className="h-3 w-3" />
               الدكاترة
             </TabsTrigger>
-            <TabsTrigger value="professor-requests" className="flex items-center gap-1 text-xs">
-              <Users className="h-3 w-3" />
-              طلبات دكاترة
-            </TabsTrigger>
-            <TabsTrigger value="professor-import" className="flex items-center gap-1 text-xs">
-              <Upload className="h-3 w-3" />
-              استيراد دكاترة
-            </TabsTrigger>
-            <TabsTrigger value="web-scraper" className="flex items-center gap-1 text-xs">
-              <Globe className="h-3 w-3" />
-              استخراج الويب
-            </TabsTrigger>
             <TabsTrigger value="services" className="flex items-center gap-1 text-xs">
               <Briefcase className="h-3 w-3" />
               الخدمات
@@ -864,7 +857,19 @@ const Admin = () => {
             </TabsTrigger>
             <TabsTrigger value="summary-requests" className="flex items-center gap-1 text-xs">
               <Upload className="h-3 w-3" />
-              طلبات الملخصات
+              طلبات
+            </TabsTrigger>
+            <TabsTrigger value="professor-requests" className="flex items-center gap-1 text-xs">
+              <Users className="h-3 w-3" />
+              طلبات د
+            </TabsTrigger>
+            <TabsTrigger value="professor-import" className="flex items-center gap-1 text-xs">
+              <Download className="h-3 w-3" />
+              استيراد د
+            </TabsTrigger>
+            <TabsTrigger value="scraper" className="flex items-center gap-1 text-xs">
+              <Globe className="h-3 w-3" />
+              استخراج
             </TabsTrigger>
             <TabsTrigger value="notifications" className="flex items-center gap-1 text-xs">
               <Bell className="h-3 w-3" />
@@ -875,6 +880,11 @@ const Admin = () => {
               التقييمات
             </TabsTrigger>
           </TabsList>
+
+          {/* Import Data Tab */}
+          <TabsContent value="import-data" className="space-y-6">
+            <UniversityDataImport />
+          </TabsContent>
 
           {/* Universities Tab */}
           <TabsContent value="universities" className="space-y-6">
