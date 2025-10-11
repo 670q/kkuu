@@ -1,9 +1,10 @@
 import { Button } from '@/components/ui/button';
-import { GraduationCap, Menu, X, User, LogOut, Settings } from 'lucide-react';
+import { Menu, X, User, LogOut, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import logo from '@/assets/logo.png';
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -38,11 +39,9 @@ const Header = () => {
     <header className="bg-background/95 backdrop-blur-sm shadow-soft sticky top-0 z-50">
       <div className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
-          <Link to="/" className="flex items-center space-x-3">
-            <div className="bg-gradient-primary p-2 rounded-lg shadow-primary">
-              <GraduationCap className="w-6 h-6 text-primary-foreground" />
-            </div>
-            <h1 className="text-2xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+          <Link to="/" className="flex items-center space-x-3 space-x-reverse">
+            <img src={logo} alt="جامعتي" className="w-10 h-10" />
+            <h1 className="text-2xl font-bold text-foreground">
               جامعتي
             </h1>
           </Link>
