@@ -21,14 +21,14 @@ interface Professor {
   difficulty_level: string;
   would_take_again_percentage: number;
   subjects: string[];
-  departments: {
+  general_colleges?: {
     name: string;
-    colleges: {
-      name: string;
-      universities: {
-        name: string;
-      };
-    };
+  };
+  general_departments?: {
+    name: string;
+  };
+  universities?: {
+    name: string;
   };
 }
 
@@ -37,28 +37,29 @@ interface University {
   name: string;
 }
 
-interface College {
+interface GeneralCollege {
   id: string;
   name: string;
-  university_id: string;
+  name_en?: string;
 }
 
-interface Department {
+interface GeneralDepartment {
   id: string;
   name: string;
-  college_id: string;
+  name_en?: string;
+  general_college_id: string;
 }
 
 const Professors = () => {
   const [professors, setProfessors] = useState<Professor[]>([]);
   const [universities, setUniversities] = useState<University[]>([]);
-  const [colleges, setColleges] = useState<College[]>([]);
-  const [departments, setDepartments] = useState<Department[]>([]);
+  const [generalColleges, setGeneralColleges] = useState<GeneralCollege[]>([]);
+  const [generalDepartments, setGeneralDepartments] = useState<GeneralDepartment[]>([]);
   const [filteredProfessors, setFilteredProfessors] = useState<Professor[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedGeneralCollege, setSelectedGeneralCollege] = useState('all');
+  const [selectedGeneralDepartment, setSelectedGeneralDepartment] = useState('all');
   const [selectedUniversity, setSelectedUniversity] = useState('all');
-  const [selectedCollege, setSelectedCollege] = useState('all');
-  const [selectedDepartment, setSelectedDepartment] = useState('all');
   const [sortBy, setSortBy] = useState('rating');
   const [loading, setLoading] = useState(true);
   
@@ -78,33 +79,24 @@ const Professors = () => {
 
   useEffect(() => {
     filterAndSortProfessors();
-  }, [professors, searchQuery, selectedUniversity, selectedCollege, selectedDepartment, sortBy]);
+  }, [professors, searchQuery, selectedGeneralCollege, selectedGeneralDepartment, selectedUniversity, sortBy]);
 
-  // Filter colleges when university changes
-  const filteredColleges = colleges.filter(college => 
-    selectedUniversity === 'all' || college.university_id === selectedUniversity
-  );
-
-  // Filter departments when college changes
-  const filteredDepartments = departments.filter(department => 
-    selectedCollege === 'all' || department.college_id === selectedCollege
+  // Filter departments when general college changes
+  const filteredGeneralDepartments = generalDepartments.filter(department => 
+    selectedGeneralCollege === 'all' || department.general_college_id === selectedGeneralCollege
   );
 
   const fetchData = async () => {
     try {
-      // Fetch professors with their department, college, and university info
+      // Fetch professors with their general college, department, and university info
       const { data: professorsData, error: professorsError } = await supabase
         .from('professors')
         .select(`
           id, name, title, rating_avg, rating_count, difficulty_level, 
           would_take_again_percentage, subjects,
-          departments!inner(
-            name,
-            colleges!inner(
-              name,
-              universities!inner(name)
-            )
-          )
+          general_colleges(name),
+          general_departments(name),
+          universities(name)
         `)
         .order('rating_avg', { ascending: false });
 
@@ -120,23 +112,23 @@ const Professors = () => {
       if (universitiesError) throw universitiesError;
       if (universitiesData) setUniversities(universitiesData);
 
-      // Fetch colleges for filter dropdown
-      const { data: collegesData, error: collegesError } = await supabase
-        .from('colleges')
-        .select('id, name, university_id')
+      // Fetch general colleges for filter dropdown
+      const { data: generalCollegesData, error: generalCollegesError } = await supabase
+        .from('general_colleges')
+        .select('id, name, name_en')
         .order('name');
 
-      if (collegesError) throw collegesError;
-      if (collegesData) setColleges(collegesData);
+      if (generalCollegesError) throw generalCollegesError;
+      if (generalCollegesData) setGeneralColleges(generalCollegesData);
 
-      // Fetch departments for filter dropdown
-      const { data: departmentsData, error: departmentsError } = await supabase
-        .from('departments')
-        .select('id, name, college_id')
+      // Fetch general departments for filter dropdown
+      const { data: generalDepartmentsData, error: generalDepartmentsError } = await supabase
+        .from('general_departments')
+        .select('id, name, name_en, general_college_id')
         .order('name');
 
-      if (departmentsError) throw departmentsError;
-      if (departmentsData) setDepartments(departmentsData);
+      if (generalDepartmentsError) throw generalDepartmentsError;
+      if (generalDepartmentsData) setGeneralDepartments(generalDepartmentsData);
 
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -148,10 +140,10 @@ const Professors = () => {
   const filterAndSortProfessors = () => {
     let filtered = professors;
 
-    // Remove duplicates by professor name and department
+    // Remove duplicates by professor name, department, and university
     const uniqueProfessors = new Map();
     filtered.forEach(professor => {
-      const key = `${professor.name}-${professor.departments.name}-${professor.departments.colleges.name}-${professor.departments.colleges.universities.name}`;
+      const key = `${professor.name}-${professor.general_departments?.name || ''}-${professor.general_colleges?.name || ''}-${professor.universities?.name || ''}`;
       if (!uniqueProfessors.has(key)) {
         uniqueProfessors.set(key, professor);
       }
@@ -162,10 +154,30 @@ const Professors = () => {
     if (searchQuery) {
       filtered = filtered.filter(professor =>
         professor.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        professor.departments.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        professor.departments.colleges.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        professor.general_departments?.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        professor.general_colleges?.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         professor.subjects.some(subject => subject.toLowerCase().includes(searchQuery.toLowerCase()))
       );
+    }
+
+    // General College filter
+    if (selectedGeneralCollege && selectedGeneralCollege !== 'all') {
+      const selectedCol = generalColleges.find(c => c.id === selectedGeneralCollege);
+      if (selectedCol) {
+        filtered = filtered.filter(professor =>
+          professor.general_colleges?.name === selectedCol.name
+        );
+      }
+    }
+
+    // General Department filter
+    if (selectedGeneralDepartment && selectedGeneralDepartment !== 'all') {
+      const selectedDept = generalDepartments.find(d => d.id === selectedGeneralDepartment);
+      if (selectedDept) {
+        filtered = filtered.filter(professor =>
+          professor.general_departments?.name === selectedDept.name
+        );
+      }
     }
 
     // University filter
@@ -173,27 +185,7 @@ const Professors = () => {
       const selectedUniv = universities.find(u => u.id === selectedUniversity);
       if (selectedUniv) {
         filtered = filtered.filter(professor =>
-          professor.departments.colleges.universities.name === selectedUniv.name
-        );
-      }
-    }
-
-    // College filter
-    if (selectedCollege && selectedCollege !== 'all') {
-      const selectedCol = colleges.find(c => c.id === selectedCollege);
-      if (selectedCol) {
-        filtered = filtered.filter(professor =>
-          professor.departments.colleges.name === selectedCol.name
-        );
-      }
-    }
-
-    // Department filter
-    if (selectedDepartment && selectedDepartment !== 'all') {
-      const selectedDept = departments.find(d => d.id === selectedDepartment);
-      if (selectedDept) {
-        filtered = filtered.filter(professor =>
-          professor.departments.name === selectedDept.name
+          professor.universities?.name === selectedUniv.name
         );
       }
     }
@@ -291,12 +283,46 @@ const Professors = () => {
               </div>
               
               <Select 
-                value={selectedUniversity} 
+                value={selectedGeneralCollege} 
                 onValueChange={(value) => {
-                  setSelectedUniversity(value);
-                  setSelectedCollege('all');
-                  setSelectedDepartment('all');
+                  setSelectedGeneralCollege(value);
+                  setSelectedGeneralDepartment('all');
                 }}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="اختر الكلية" />
+                </SelectTrigger>
+                <SelectContent className="bg-background border z-50">
+                  <SelectItem value="all">جميع الكليات</SelectItem>
+                  {generalColleges.map((college) => (
+                    <SelectItem key={college.id} value={college.id}>
+                      {college.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select 
+                value={selectedGeneralDepartment} 
+                onValueChange={setSelectedGeneralDepartment}
+                disabled={selectedGeneralCollege === 'all'}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="اختر التخصص" />
+                </SelectTrigger>
+                <SelectContent className="bg-background border z-50">
+                  <SelectItem value="all">جميع التخصصات</SelectItem>
+                  {filteredGeneralDepartments.map((department) => (
+                    <SelectItem key={department.id} value={department.id}>
+                      {department.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select 
+                value={selectedUniversity} 
+                onValueChange={setSelectedUniversity}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="اختر الجامعة" />
@@ -310,45 +336,6 @@ const Professors = () => {
                         {university.name}
                       </SelectItem>
                     ))}
-                </SelectContent>
-              </Select>
-
-              <Select 
-                value={selectedCollege} 
-                onValueChange={(value) => {
-                  setSelectedCollege(value);
-                  setSelectedDepartment('all');
-                }}
-                disabled={selectedUniversity === 'all'}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="اختر الكلية" />
-                </SelectTrigger>
-                <SelectContent className="bg-background border z-50">
-                  <SelectItem value="all">جميع الكليات</SelectItem>
-                  {filteredColleges.map((college) => (
-                    <SelectItem key={college.id} value={college.id}>
-                      {college.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select 
-                value={selectedDepartment} 
-                onValueChange={setSelectedDepartment}
-                disabled={selectedCollege === 'all'}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="اختر القسم" />
-                </SelectTrigger>
-                <SelectContent className="bg-background border z-50">
-                  <SelectItem value="all">جميع الأقسام</SelectItem>
-                  {filteredDepartments.map((department) => (
-                    <SelectItem key={department.id} value={department.id}>
-                      {department.name}
-                    </SelectItem>
-                  ))}
                 </SelectContent>
               </Select>
 
@@ -367,9 +354,9 @@ const Professors = () => {
             <div className="mt-4 flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => {
                 setSearchQuery('');
+                setSelectedGeneralCollege('all');
+                setSelectedGeneralDepartment('all');
                 setSelectedUniversity('all');
-                setSelectedCollege('all');
-                setSelectedDepartment('all');
                 setSortBy('rating');
               }}>
                 <Filter className="w-4 h-4 ml-2" />
@@ -398,10 +385,15 @@ const Professors = () => {
                 />
                 <CardTitle className="text-lg">{professor.name}</CardTitle>
                 <p className="text-sm text-muted-foreground">{professor.title}</p>
-                <p className="text-xs text-muted-foreground">
-                  {professor.departments.colleges.universities.name} - {professor.departments.colleges.name}
-                </p>
-                <p className="text-xs text-muted-foreground">{professor.departments.name}</p>
+                {professor.universities?.name && (
+                  <p className="text-xs text-muted-foreground">{professor.universities.name}</p>
+                )}
+                {professor.general_colleges?.name && (
+                  <p className="text-xs text-muted-foreground">{professor.general_colleges.name}</p>
+                )}
+                {professor.general_departments?.name && (
+                  <p className="text-xs text-muted-foreground">{professor.general_departments.name}</p>
+                )}
               </CardHeader>
               
               <CardContent className="space-y-4">
@@ -470,9 +462,9 @@ const Professors = () => {
             </p>
             <Button variant="outline" onClick={() => {
               setSearchQuery('');
+              setSelectedGeneralCollege('all');
+              setSelectedGeneralDepartment('all');
               setSelectedUniversity('all');
-              setSelectedCollege('all');
-              setSelectedDepartment('all');
             }}>
               مسح الفلاتر
             </Button>
