@@ -90,6 +90,71 @@ export type Database = {
           },
         ]
       }
+      general_colleges: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          name_en: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          name_en?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          name_en?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      general_departments: {
+        Row: {
+          created_at: string
+          description: string | null
+          general_college_id: string
+          id: string
+          name: string
+          name_en: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          general_college_id: string
+          id?: string
+          name: string
+          name_en?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          general_college_id?: string
+          id?: string
+          name?: string
+          name_en?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "general_departments_general_college_id_fkey"
+            columns: ["general_college_id"]
+            isOneToOne: false
+            referencedRelation: "general_colleges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string
@@ -196,6 +261,8 @@ export type Database = {
           department_id: string
           difficulty_level: string | null
           email: string | null
+          general_college_id: string | null
+          general_department_id: string | null
           id: string
           image_url: string | null
           name: string
@@ -206,6 +273,7 @@ export type Database = {
           rating_count: number | null
           subjects: string[] | null
           title: string | null
+          university_id: string | null
           updated_at: string
           would_take_again_percentage: number | null
         }
@@ -215,6 +283,8 @@ export type Database = {
           department_id: string
           difficulty_level?: string | null
           email?: string | null
+          general_college_id?: string | null
+          general_department_id?: string | null
           id?: string
           image_url?: string | null
           name: string
@@ -225,6 +295,7 @@ export type Database = {
           rating_count?: number | null
           subjects?: string[] | null
           title?: string | null
+          university_id?: string | null
           updated_at?: string
           would_take_again_percentage?: number | null
         }
@@ -234,6 +305,8 @@ export type Database = {
           department_id?: string
           difficulty_level?: string | null
           email?: string | null
+          general_college_id?: string | null
+          general_department_id?: string | null
           id?: string
           image_url?: string | null
           name?: string
@@ -244,6 +317,7 @@ export type Database = {
           rating_count?: number | null
           subjects?: string[] | null
           title?: string | null
+          university_id?: string | null
           updated_at?: string
           would_take_again_percentage?: number | null
         }
@@ -253,6 +327,27 @@ export type Database = {
             columns: ["department_id"]
             isOneToOne: false
             referencedRelation: "departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "professors_general_college_id_fkey"
+            columns: ["general_college_id"]
+            isOneToOne: false
+            referencedRelation: "general_colleges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "professors_general_department_id_fkey"
+            columns: ["general_department_id"]
+            isOneToOne: false
+            referencedRelation: "general_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "professors_university_id_fkey"
+            columns: ["university_id"]
+            isOneToOne: false
+            referencedRelation: "universities"
             referencedColumns: ["id"]
           },
         ]
@@ -574,10 +669,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      is_current_user_admin: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
-      }
+      is_current_user_admin: { Args: never; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
