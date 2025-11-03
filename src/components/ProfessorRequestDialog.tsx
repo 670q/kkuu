@@ -10,16 +10,15 @@ import { UserPlus, GraduationCap, Building, BookOpen } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 
-interface Department {
+interface GeneralDepartment {
   id: string;
   name: string;
-  college_id: string;
+  general_college_id: string;
 }
 
-interface College {
+interface GeneralCollege {
   id: string;
   name: string;
-  university_id: string;
 }
 
 interface University {
@@ -31,14 +30,14 @@ export const ProfessorRequestDialog = () => {
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [universities, setUniversities] = useState<University[]>([]);
-  const [colleges, setColleges] = useState<College[]>([]);
-  const [departments, setDepartments] = useState<Department[]>([]);
+  const [generalColleges, setGeneralColleges] = useState<GeneralCollege[]>([]);
+  const [generalDepartments, setGeneralDepartments] = useState<GeneralDepartment[]>([]);
   const [formData, setFormData] = useState({
     name: '',
     subjects: '',
     university_id: '',
-    college_id: '',
-    department_id: '',
+    general_college_id: '',
+    general_department_id: '',
     difficulty_level: 'متوسط'
   });
   const { user } = useAuth();
@@ -46,21 +45,15 @@ export const ProfessorRequestDialog = () => {
 
   useEffect(() => {
     loadUniversities();
+    loadGeneralColleges();
   }, []);
 
   useEffect(() => {
-    if (formData.university_id) {
-      loadColleges(formData.university_id);
-      setFormData(prev => ({ ...prev, college_id: '', department_id: '' }));
+    if (formData.general_college_id) {
+      loadGeneralDepartments(formData.general_college_id);
+      setFormData(prev => ({ ...prev, general_department_id: '' }));
     }
-  }, [formData.university_id]);
-
-  useEffect(() => {
-    if (formData.college_id) {
-      loadDepartments(formData.college_id);
-      setFormData(prev => ({ ...prev, department_id: '' }));
-    }
-  }, [formData.college_id]);
+  }, [formData.general_college_id]);
 
   const loadUniversities = async () => {
     try {
@@ -76,33 +69,32 @@ export const ProfessorRequestDialog = () => {
     }
   };
 
-  const loadColleges = async (universityId: string) => {
+  const loadGeneralColleges = async () => {
     try {
       const { data, error } = await supabase
-        .from('colleges')
-        .select('id, name, university_id')
-        .eq('university_id', universityId)
+        .from('general_colleges')
+        .select('id, name')
         .order('name');
       
       if (error) throw error;
-      setColleges(data || []);
+      setGeneralColleges(data || []);
     } catch (error) {
-      console.error('Error loading colleges:', error);
+      console.error('Error loading general colleges:', error);
     }
   };
 
-  const loadDepartments = async (collegeId: string) => {
+  const loadGeneralDepartments = async (generalCollegeId: string) => {
     try {
       const { data, error } = await supabase
-        .from('departments')
-        .select('id, name, college_id')
-        .eq('college_id', collegeId)
+        .from('general_departments')
+        .select('id, name, general_college_id')
+        .eq('general_college_id', generalCollegeId)
         .order('name');
       
       if (error) throw error;
-      setDepartments(data || []);
+      setGeneralDepartments(data || []);
     } catch (error) {
-      console.error('Error loading departments:', error);
+      console.error('Error loading general departments:', error);
     }
   };
 
@@ -118,7 +110,7 @@ export const ProfessorRequestDialog = () => {
       return;
     }
 
-    if (!formData.name || !formData.university_id || !formData.college_id || !formData.department_id || !formData.subjects) {
+    if (!formData.name || !formData.university_id || !formData.general_college_id || !formData.general_department_id || !formData.subjects) {
       toast({
         title: 'بيانات ناقصة',
         description: 'يرجى ملء جميع الحقول المطلوبة',
@@ -135,14 +127,33 @@ export const ProfessorRequestDialog = () => {
         .map(s => s.trim())
         .filter(s => s.length > 0);
 
+      // Get college_id and department_id from university-specific tables
+      const { data: collegeData } = await supabase
+        .from('colleges')
+        .select('id')
+        .eq('university_id', formData.university_id)
+        .limit(1)
+        .maybeSingle();
+
+      const college_id = collegeData?.id || formData.general_college_id;
+
+      const { data: departmentData } = await supabase
+        .from('departments')
+        .select('id')
+        .eq('college_id', college_id)
+        .limit(1)
+        .maybeSingle();
+
+      const department_id = departmentData?.id || formData.general_department_id;
+
       const { error } = await supabase
         .from('professor_requests')
         .insert([{
           name: formData.name,
           subjects: subjectsArray,
           university_id: formData.university_id,
-          college_id: formData.college_id,
-          department_id: formData.department_id,
+          college_id: college_id,
+          department_id: department_id,
           difficulty_level: formData.difficulty_level,
           requested_by: user.id
         }]);
@@ -159,8 +170,8 @@ export const ProfessorRequestDialog = () => {
         name: '',
         subjects: '',
         university_id: '',
-        college_id: '',
-        department_id: '',
+        general_college_id: '',
+        general_department_id: '',
         difficulty_level: 'متوسط'
       });
     } catch (error) {
@@ -233,15 +244,14 @@ export const ProfessorRequestDialog = () => {
             <div className="space-y-2">
               <Label>الكلية *</Label>
               <Select 
-                value={formData.college_id} 
-                onValueChange={(value) => setFormData(prev => ({ ...prev, college_id: value }))}
-                disabled={!formData.university_id}
+                value={formData.general_college_id} 
+                onValueChange={(value) => setFormData(prev => ({ ...prev, general_college_id: value }))}
               >
                 <SelectTrigger className="bg-background">
                   <SelectValue placeholder="اختر الكلية" />
                 </SelectTrigger>
-                <SelectContent className="bg-background z-50">
-                  {colleges.map((college) => (
+                <SelectContent className="bg-background border z-[100] max-h-[300px]">
+                  {generalColleges.map((college) => (
                     <SelectItem key={college.id} value={college.id}>
                       <div className="flex items-center gap-2">
                         <Building className="w-4 h-4" />
@@ -256,15 +266,15 @@ export const ProfessorRequestDialog = () => {
             <div className="space-y-2">
               <Label>القسم *</Label>
               <Select 
-                value={formData.department_id} 
-                onValueChange={(value) => setFormData(prev => ({ ...prev, department_id: value }))}
-                disabled={!formData.college_id}
+                value={formData.general_department_id} 
+                onValueChange={(value) => setFormData(prev => ({ ...prev, general_department_id: value }))}
+                disabled={!formData.general_college_id}
               >
                 <SelectTrigger className="bg-background">
                   <SelectValue placeholder="اختر القسم" />
                 </SelectTrigger>
-                <SelectContent className="bg-background z-50">
-                  {departments.map((department) => (
+                <SelectContent className="bg-background border z-[100] max-h-[300px]">
+                  {generalDepartments.map((department) => (
                     <SelectItem key={department.id} value={department.id}>
                       <div className="flex items-center gap-2">
                         <BookOpen className="w-4 h-4" />
