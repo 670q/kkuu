@@ -11,6 +11,7 @@ import NotificationBanner from '@/components/NotificationBanner';
 import professorIcon from '@/assets/professor-icon.jpg';
 import ProfessorRating from '@/components/ProfessorRating';
 import { ProfessorRequestDialog } from '@/components/ProfessorRequestDialog';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 
 interface Professor {
   id: string;
@@ -282,62 +283,56 @@ const Professors = () => {
                 />
               </div>
               
-              <Select 
-                value={selectedGeneralCollege} 
+              <SearchableSelect
+                value={selectedGeneralCollege}
                 onValueChange={(value) => {
                   setSelectedGeneralCollege(value);
                   setSelectedGeneralDepartment('all');
                 }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="اختر الكلية" />
-                </SelectTrigger>
-                <SelectContent className="bg-background border z-50">
-                  <SelectItem value="all">جميع الكليات</SelectItem>
-                  {generalColleges.map((college) => (
-                    <SelectItem key={college.id} value={college.id}>
-                      {college.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                options={[
+                  { value: 'all', label: 'جميع الكليات' },
+                  ...generalColleges.map((college) => ({
+                    value: college.id,
+                    label: college.name,
+                  })),
+                ]}
+                placeholder="اختر الكلية"
+                searchPlaceholder="ابحث عن كلية..."
+                emptyMessage="لا توجد كليات"
+              />
 
-              <Select 
-                value={selectedGeneralDepartment} 
+              <SearchableSelect
+                value={selectedGeneralDepartment}
                 onValueChange={setSelectedGeneralDepartment}
+                options={[
+                  { value: 'all', label: 'جميع التخصصات' },
+                  ...filteredGeneralDepartments.map((department) => ({
+                    value: department.id,
+                    label: department.name,
+                  })),
+                ]}
+                placeholder="اختر التخصص"
+                searchPlaceholder="ابحث عن تخصص..."
+                emptyMessage="لا توجد تخصصات"
                 disabled={selectedGeneralCollege === 'all'}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="اختر التخصص" />
-                </SelectTrigger>
-                <SelectContent className="bg-background border z-50">
-                  <SelectItem value="all">جميع التخصصات</SelectItem>
-                  {filteredGeneralDepartments.map((department) => (
-                    <SelectItem key={department.id} value={department.id}>
-                      {department.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
 
-              <Select 
-                value={selectedUniversity} 
+              <SearchableSelect
+                value={selectedUniversity}
                 onValueChange={setSelectedUniversity}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="اختر الجامعة" />
-                </SelectTrigger>
-                <SelectContent className="bg-background border z-50">
-                  <SelectItem value="all">جميع الجامعات</SelectItem>
-                  {universities
+                options={[
+                  { value: 'all', label: 'جميع الجامعات' },
+                  ...universities
                     .filter((university) => university.name && university.name.trim() !== '')
-                    .map((university) => (
-                      <SelectItem key={university.id} value={university.id}>
-                        {university.name}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
+                    .map((university) => ({
+                      value: university.id,
+                      label: university.name,
+                    })),
+                ]}
+                placeholder="اختر الجامعة"
+                searchPlaceholder="ابحث عن جامعة..."
+                emptyMessage="لا توجد جامعات"
+              />
 
               <Select value={sortBy} onValueChange={setSortBy}>
                 <SelectTrigger>
