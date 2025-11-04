@@ -16,7 +16,7 @@ interface Professor {
   difficulty_level: string;
   would_take_again_percentage: number;
   subjects: string[];
-  departments: {
+  departments?: {
     name: string;
     colleges: {
       name: string;
@@ -24,7 +24,16 @@ interface Professor {
         name: string;
       };
     };
-  };
+  } | null;
+  general_departments?: {
+    name: string;
+    general_colleges: {
+      name: string;
+    };
+  } | null;
+  universities?: {
+    name: string;
+  } | null;
 }
 
 const ProfessorRating = () => {
@@ -42,13 +51,18 @@ const ProfessorRating = () => {
         .select(`
           id, name, title, rating_avg, rating_count, difficulty_level, 
           would_take_again_percentage, subjects,
-          departments!inner(
+          departments(
             name,
-            colleges!inner(
+            colleges(
               name,
-              universities!inner(name)
+              universities(name)
             )
-          )
+          ),
+          general_departments(
+            name,
+            general_colleges(name)
+          ),
+          universities(name)
         `)
         .order('rating_avg', { ascending: false })
         .limit(6);
@@ -117,10 +131,23 @@ const ProfessorRating = () => {
                 />
                 <CardTitle className="text-lg">{professor.name}</CardTitle>
                 <p className="text-sm text-muted-foreground">{professor.title}</p>
-                <p className="text-xs text-muted-foreground">
-                  {professor.departments.colleges.universities.name} - {professor.departments.colleges.name}
-                </p>
-                <p className="text-xs text-muted-foreground">{professor.departments.name}</p>
+                {professor.departments?.colleges?.universities ? (
+                  <>
+                    <p className="text-xs text-muted-foreground">
+                      {professor.departments.colleges.universities.name} - {professor.departments.colleges.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">{professor.departments.name}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-xs text-muted-foreground">
+                      {professor.universities?.name || 'جميع الجامعات'}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {professor.general_departments?.general_colleges?.name || ''} - {professor.general_departments?.name || ''}
+                    </p>
+                  </>
+                )}
               </CardHeader>
               
               <CardContent className="space-y-4">

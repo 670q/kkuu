@@ -38,6 +38,7 @@ import {
 import ProfessorImport from '@/components/ProfessorImport';
 import WebScraper from '@/components/WebScraper';
 import UniversityDataImport from '@/components/UniversityDataImport';
+import GeneralCollegeImport from '@/components/GeneralCollegeImport';
 
 interface University {
   id: string;
@@ -835,6 +836,10 @@ const Admin = () => {
               <Upload className="h-3 w-3" />
               استيراد
             </TabsTrigger>
+            <TabsTrigger value="general-colleges" className="flex items-center gap-1 text-xs">
+              <Building2 className="h-3 w-3" />
+              كليات عامة
+            </TabsTrigger>
             <TabsTrigger value="colleges" className="flex items-center gap-1 text-xs">
               <Building2 className="h-3 w-3" />
               الكليات
@@ -880,6 +885,11 @@ const Admin = () => {
               التقييمات
             </TabsTrigger>
           </TabsList>
+
+          {/* General Colleges Tab */}
+          <TabsContent value="general-colleges" className="space-y-6">
+            <GeneralCollegeImport />
+          </TabsContent>
 
           {/* Import Data Tab */}
           <TabsContent value="import-data" className="space-y-6">
