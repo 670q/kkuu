@@ -13,13 +13,36 @@ const Header = () => {
   const { toast } = useToast();
 
   const menuItems = [
-    { name: 'الرئيسية', href: '/' },
-    { name: 'تقييم الدكاترة', href: '/professors' },
-    { name: 'الخدمات', href: '/services' },
-    { name: 'الملخصات', href: '/summaries' },
-    { name: 'حساب المعدل', href: '/gpa' },
-    { name: 'الجامعات', href: '#universities' },
+    { name: 'الرئيسية', href: '/', isHash: false },
+    { name: 'تقييم الدكاترة', href: '/professors', isHash: false },
+    { name: 'الخدمات', href: '/services', isHash: false },
+    { name: 'الملخصات', href: '/summaries', isHash: false },
+    { name: 'حساب المعدل', href: '/gpa', isHash: false },
+    { name: 'الجامعات', href: '/#universities', isHash: true },
   ];
+
+  const handleHashNavigation = (href: string, e: React.MouseEvent) => {
+    if (href.includes('#')) {
+      const hash = href.split('#')[1];
+      const path = href.split('#')[0];
+      
+      if (window.location.pathname !== path && path) {
+        navigate(path);
+        setTimeout(() => {
+          const element = document.getElementById(hash);
+          if (element) {
+            element.scrollIntoView({ behavior: 'smooth' });
+          }
+        }, 100);
+      } else {
+        e.preventDefault();
+        const element = document.getElementById(hash);
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth' });
+        }
+      }
+    }
+  };
 
   const handleSignOut = async () => {
     const { error } = await signOut();
@@ -49,14 +72,15 @@ const Header = () => {
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center space-x-8 space-x-reverse">
             {menuItems.map((item) => (
-              item.href.startsWith('#') ? (
-                <a
+              item.isHash ? (
+                <Link
                   key={item.name}
-                  href={item.href}
+                  to={item.href}
+                  onClick={(e) => handleHashNavigation(item.href, e)}
                   className="text-foreground hover:text-primary transition-colors duration-200 font-medium"
                 >
                   {item.name}
-                </a>
+                </Link>
               ) : (
                 <Link
                   key={item.name}
@@ -113,25 +137,19 @@ const Header = () => {
           <div className="md:hidden mt-4 pb-4 border-t border-border">
             <div className="flex flex-col space-y-4 p-4">
               {menuItems.map((item) => (
-                item.href.startsWith('#') ? (
-                  <a
-                    key={item.name}
-                    href={item.href}
-                    className="text-foreground hover:text-primary transition-colors duration-200 font-medium text-center"
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    {item.name}
-                  </a>
-                ) : (
-                  <Link
-                    key={item.name}
-                    to={item.href}
-                    className="text-foreground hover:text-primary transition-colors duration-200 font-medium text-center"
-                    onClick={() => setIsMenuOpen(false)}
-                  >
-                    {item.name}
-                  </Link>
-                )
+                <Link
+                  key={item.name}
+                  to={item.href}
+                  onClick={(e) => {
+                    if (item.isHash) {
+                      handleHashNavigation(item.href, e);
+                    }
+                    setIsMenuOpen(false);
+                  }}
+                  className="text-foreground hover:text-primary transition-colors duration-200 font-medium text-center"
+                >
+                  {item.name}
+                </Link>
               ))}
               
               {user ? (

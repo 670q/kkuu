@@ -308,9 +308,9 @@ export const ProfessorRequestDialog = () => {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-background z-50">
-                <SelectItem value="سهل">سهل ⭐</SelectItem>
+                <SelectItem value="سهل">سهل ⭐⭐⭐</SelectItem>
                 <SelectItem value="متوسط">متوسط ⭐⭐</SelectItem>
-                <SelectItem value="صعب">صعب ⭐⭐⭐</SelectItem>
+                <SelectItem value="صعب">صعب ⭐</SelectItem>
               </SelectContent>
             </Select>
           </div>

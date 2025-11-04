@@ -1,12 +1,45 @@
-import { ArrowRight, Calculator, Users, BookOpen, Award, FileText, HeadphonesIcon } from 'lucide-react';
+import { ArrowRight, Calculator, Users, BookOpen, Award, FileText, HeadphonesIcon, DollarSign } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import { supabase } from '@/integrations/supabase/client';
+
+interface Service {
+  id: string;
+  title: string;
+  description: string;
+  price: number;
+  contact_number: string;
+}
 
 const Services = () => {
-  const services = [
+  const [customServices, setCustomServices] = useState<Service[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchServices();
+  }, []);
+
+  const fetchServices = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('services')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setCustomServices(data || []);
+    } catch (error) {
+      console.error('Error fetching services:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const defaultServices = [
     {
       icon: <Users className="w-8 h-8 text-primary" />,
       title: 'تقييم الدكاترة',
@@ -77,9 +110,15 @@ const Services = () => {
         </div>
 
         {/* Services Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {services.map((service, index) => (
-            <Card key={index} className="h-full hover:shadow-lg transition-shadow duration-200">
+        {loading ? (
+          <div className="text-center py-12">
+            <div className="text-lg">جاري تحميل الخدمات...</div>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+              {defaultServices.map((service, index) => (
+                <Card key={index} className="h-full hover:shadow-lg transition-shadow duration-200">
               <CardHeader>
                 <div className="flex items-center gap-4 mb-4">
                   {service.icon}
@@ -113,6 +152,53 @@ const Services = () => {
             </Card>
           ))}
         </div>
+
+        {/* Custom Services from Database */}
+        {customServices.length > 0 && (
+          <>
+            <div className="mb-6 mt-12">
+              <h2 className="text-2xl font-bold">خدمات إضافية</h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {customServices.map((service) => (
+                <Card key={service.id} className="h-full hover:shadow-lg transition-shadow duration-200">
+                  <CardHeader>
+                    <div className="flex items-center gap-4 mb-4">
+                      <DollarSign className="w-8 h-8 text-primary" />
+                      <CardTitle className="text-xl">{service.title}</CardTitle>
+                    </div>
+                    <CardDescription className="text-base">
+                      {service.description}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4 mb-6">
+                      {service.price > 0 && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-muted-foreground">السعر:</span>
+                          <span className="text-lg font-bold text-primary">{service.price} ريال</span>
+                        </div>
+                      )}
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">رقم التواصل:</span>
+                        <a href={`tel:${service.contact_number}`} className="text-primary hover:underline">
+                          {service.contact_number}
+                        </a>
+                      </div>
+                    </div>
+                    <Button className="w-full" asChild>
+                      <a href={`tel:${service.contact_number}`}>
+                        تواصل الآن
+                      </a>
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </>
+        )}
+        </>
+        )}
 
         {/* CTA Section */}
         <div className="text-center mt-16 p-8 bg-card rounded-lg border">

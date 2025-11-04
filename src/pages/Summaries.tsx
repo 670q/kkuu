@@ -4,13 +4,13 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import SummaryUploadDialog from '@/components/SummaryUploadDialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/components/ui/use-toast';
+import { SearchableSelect } from '@/components/ui/searchable-select';
 
 interface Summary {
   id: string;
@@ -231,72 +231,48 @@ const Summaries = () => {
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Select value={selectedUniversity} onValueChange={(value) => {
-              setSelectedUniversity(value);
-              setSelectedCollege('all');
-              setSelectedDepartment('all');
-            }}>
-              <SelectTrigger>
-                <Filter className="w-4 h-4 ml-2" />
-                <SelectValue placeholder="اختر الجامعة" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">جميع الجامعات</SelectItem>
-                {getUniqueUniversities().slice(1).map((university) => (
-                  <SelectItem key={university} value={university!}>
-                    {university}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              value={selectedUniversity}
+              onValueChange={(value) => {
+                setSelectedUniversity(value);
+                setSelectedCollege('all');
+                setSelectedDepartment('all');
+              }}
+              options={getUniqueUniversities().map(u => ({ value: u, label: u === 'all' ? 'جميع الجامعات' : u }))}
+              placeholder="اختر الجامعة"
+              searchPlaceholder="ابحث عن جامعة..."
+              emptyMessage="لا توجد نتائج"
+            />
 
-            <Select value={selectedCollege} onValueChange={(value) => {
-              setSelectedCollege(value);
-              setSelectedDepartment('all');
-            }}>
-              <SelectTrigger>
-                <Filter className="w-4 h-4 ml-2" />
-                <SelectValue placeholder="اختر الكلية" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">جميع الكليات</SelectItem>
-                {getUniqueColleges().slice(1).map((college) => (
-                  <SelectItem key={college} value={college!}>
-                    {college}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              value={selectedCollege}
+              onValueChange={(value) => {
+                setSelectedCollege(value);
+                setSelectedDepartment('all');
+              }}
+              options={getUniqueColleges().map(c => ({ value: c, label: c === 'all' ? 'جميع الكليات' : c }))}
+              placeholder="اختر الكلية"
+              searchPlaceholder="ابحث عن كلية..."
+              emptyMessage="لا توجد نتائج"
+            />
 
-            <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
-              <SelectTrigger>
-                <Filter className="w-4 h-4 ml-2" />
-                <SelectValue placeholder="اختر القسم" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">جميع الأقسام</SelectItem>
-                {getUniqueDepartments().slice(1).map((department) => (
-                  <SelectItem key={department} value={department!}>
-                    {department}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              value={selectedDepartment}
+              onValueChange={setSelectedDepartment}
+              options={getUniqueDepartments().map(d => ({ value: d, label: d === 'all' ? 'جميع الأقسام' : d }))}
+              placeholder="اختر القسم"
+              searchPlaceholder="ابحث عن قسم..."
+              emptyMessage="لا توجد نتائج"
+            />
 
-            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-              <SelectTrigger>
-                <Filter className="w-4 h-4 ml-2" />
-                <SelectValue placeholder="اختر المادة" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">جميع المواد</SelectItem>
-                {getUniqueSubjects().slice(1).map((subject) => (
-                  <SelectItem key={subject} value={subject!}>
-                    {subject}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              value={selectedCategory}
+              onValueChange={setSelectedCategory}
+              options={getUniqueSubjects().map(s => ({ value: s, label: s === 'all' ? 'جميع المواد' : s }))}
+              placeholder="اختر المادة"
+              searchPlaceholder="ابحث عن مادة..."
+              emptyMessage="لا توجد نتائج"
+            />
           </div>
         </div>
 
