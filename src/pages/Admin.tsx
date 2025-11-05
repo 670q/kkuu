@@ -496,6 +496,26 @@ const Admin = () => {
     }
   };
 
+  const deleteProfessor = async (professorId: string) => {
+    if (!confirm('هل أنت متأكد من حذف هذا الدكتور؟')) return;
+
+    const { error } = await supabase
+      .from('professors')
+      .delete()
+      .eq('id', professorId);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: 'تم حذف الدكتور بنجاح' });
+      fetchData();
+    }
+  };
+
   const addService = async () => {
     if (!serviceForm.title.trim() || !serviceForm.contact_number.trim()) {
       toast({
@@ -1494,8 +1514,19 @@ const Admin = () => {
               {professors.map((professor) => (
                 <Card key={professor.id}>
                   <CardHeader>
-                    <CardTitle className="text-lg">{professor.name}</CardTitle>
-                    <p className="text-sm text-muted-foreground">{professor.title}</p>
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <CardTitle className="text-lg">{professor.name}</CardTitle>
+                        <p className="text-sm text-muted-foreground">{professor.title}</p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => deleteProfessor(professor.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-2">
