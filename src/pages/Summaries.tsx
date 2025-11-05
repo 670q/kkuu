@@ -219,27 +219,43 @@ const Summaries = () => {
     return ['all', ...Array.from(new Set(subjects))];
   };
 
-  const getFilteredColleges = () => {
-    if (selectedUniversity === 'all') return colleges;
-    
-    const selectedUni = universities.find(u => u.name === selectedUniversity);
-    if (!selectedUni) return colleges;
-    
-    return colleges.filter(c => c.university_id === selectedUni.id);
+  const getUniqueUniversityNames = () => {
+    const names = universities.map(u => u.name);
+    return Array.from(new Set(names));
   };
 
-  const getFilteredDepartments = () => {
-    if (selectedCollege === 'all') {
-      const filteredColleges = getFilteredColleges();
-      return departments.filter(d => 
-        filteredColleges.some(c => c.id === d.college_id)
-      );
+  const getFilteredCollegeNames = () => {
+    let filteredColleges = colleges;
+    
+    if (selectedUniversity !== 'all') {
+      const selectedUni = universities.find(u => u.name === selectedUniversity);
+      if (selectedUni) {
+        filteredColleges = colleges.filter(c => c.university_id === selectedUni.id);
+      }
     }
     
-    const selectedCol = colleges.find(c => c.name === selectedCollege);
-    if (!selectedCol) return departments;
+    const names = filteredColleges.map(c => c.name);
+    return Array.from(new Set(names));
+  };
+
+  const getFilteredDepartmentNames = () => {
+    let filteredDepartments = departments;
     
-    return departments.filter(d => d.college_id === selectedCol.id);
+    if (selectedCollege !== 'all') {
+      const selectedCols = colleges.filter(c => c.name === selectedCollege);
+      const collegeIds = selectedCols.map(c => c.id);
+      filteredDepartments = departments.filter(d => collegeIds.includes(d.college_id));
+    } else if (selectedUniversity !== 'all') {
+      const selectedUni = universities.find(u => u.name === selectedUniversity);
+      if (selectedUni) {
+        const filteredColleges = colleges.filter(c => c.university_id === selectedUni.id);
+        const collegeIds = filteredColleges.map(c => c.id);
+        filteredDepartments = departments.filter(d => collegeIds.includes(d.college_id));
+      }
+    }
+    
+    const names = filteredDepartments.map(d => d.name);
+    return Array.from(new Set(names));
   };
 
   const filteredSummaries = summaries.filter(summary => {
@@ -304,7 +320,7 @@ const Summaries = () => {
               }}
               options={[
                 { value: 'all', label: 'جميع الجامعات' },
-                ...universities.map(u => ({ value: u.name, label: u.name }))
+                ...getUniqueUniversityNames().map(name => ({ value: name, label: name }))
               ]}
               placeholder="اختر الجامعة"
               searchPlaceholder="ابحث عن جامعة..."
@@ -319,7 +335,7 @@ const Summaries = () => {
               }}
               options={[
                 { value: 'all', label: 'جميع الكليات' },
-                ...getFilteredColleges().map(c => ({ value: c.name, label: c.name }))
+                ...getFilteredCollegeNames().map(name => ({ value: name, label: name }))
               ]}
               placeholder="اختر الكلية"
               searchPlaceholder="ابحث عن كلية..."
@@ -331,7 +347,7 @@ const Summaries = () => {
               onValueChange={setSelectedDepartment}
               options={[
                 { value: 'all', label: 'جميع الأقسام' },
-                ...getFilteredDepartments().map(d => ({ value: d.name, label: d.name }))
+                ...getFilteredDepartmentNames().map(name => ({ value: name, label: name }))
               ]}
               placeholder="اختر القسم"
               searchPlaceholder="ابحث عن قسم..."
