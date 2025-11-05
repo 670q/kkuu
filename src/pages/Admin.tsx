@@ -84,6 +84,16 @@ interface Service {
   created_at: string;
 }
 
+interface MainService {
+  id: string;
+  icon: string;
+  title: string;
+  description: string;
+  link: string;
+  display_order: number;
+  is_active: boolean;
+}
+
 interface Summary {
   id: string;
   title: string;
@@ -133,6 +143,7 @@ const Admin = () => {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [professors, setProfessors] = useState<Professor[]>([]);
   const [services, setServices] = useState<Service[]>([]);
+  const [mainServices, setMainServices] = useState<MainService[]>([]);
   const [summaries, setSummaries] = useState<Summary[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [pendingRatings, setPendingRatings] = useState<Rating[]>([]);
@@ -152,6 +163,9 @@ const Admin = () => {
   });
   const [serviceForm, setServiceForm] = useState({
     title: '', description: '', price: 0, contact_number: ''
+  });
+  const [mainServiceForm, setMainServiceForm] = useState({
+    icon: 'BookOpen', title: '', description: '', link: '', display_order: 0, is_active: true
   });
   const [summaryForm, setSummaryForm] = useState({
     title: '', description: '', subject: '', university_id: '', college_id: '', department_id: '', file: null as File | null, link_url: ''
@@ -217,6 +231,13 @@ const Admin = () => {
         .select('*')
         .order('created_at', { ascending: false });
       if (servicesData) setServices(servicesData);
+
+      // Fetch main services
+      const { data: mainServicesData } = await supabase
+        .from('main_services')
+        .select('*')
+        .order('display_order');
+      if (mainServicesData) setMainServices(mainServicesData);
 
       // Fetch summaries
       const { data: summariesData } = await supabase
@@ -563,6 +584,71 @@ const Admin = () => {
     }
   };
 
+  const addMainService = async () => {
+    if (!mainServiceForm.title.trim() || !mainServiceForm.link.trim()) {
+      toast({
+        title: 'خطأ',
+        description: 'يرجى إدخال العنوان والرابط على الأقل',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const { error } = await supabase
+      .from('main_services')
+      .insert([mainServiceForm]);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: 'تم إضافة الخدمة الرئيسية بنجاح' });
+      setMainServiceForm({ icon: 'BookOpen', title: '', description: '', link: '', display_order: 0, is_active: true });
+      fetchData();
+    }
+  };
+
+  const deleteMainService = async (serviceId: string) => {
+    if (!confirm('هل أنت متأكد من حذف هذه الخدمة الرئيسية؟')) return;
+
+    const { error } = await supabase
+      .from('main_services')
+      .delete()
+      .eq('id', serviceId);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: 'تم حذف الخدمة الرئيسية بنجاح' });
+      fetchData();
+    }
+  };
+
+  const toggleMainServiceStatus = async (serviceId: string, currentStatus: boolean) => {
+    const { error } = await supabase
+      .from('main_services')
+      .update({ is_active: !currentStatus })
+      .eq('id', serviceId);
+    
+    if (error) {
+      toast({
+        title: 'خطأ',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } else {
+      toast({ title: currentStatus ? 'تم إخفاء الخدمة' : 'تم تفعيل الخدمة' });
+      fetchData();
+    }
+  };
+
   const uploadSummary = async () => {
     if (!summaryForm.title.trim() || !summaryForm.department_id || (!summaryForm.file && !summaryForm.link_url.trim())) {
       toast({
@@ -847,7 +933,7 @@ const Admin = () => {
         </div>
 
         <Tabs defaultValue="universities" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-6 lg:grid-cols-12">
+          <TabsList className="grid w-full grid-cols-6 lg:grid-cols-12 xl:grid-cols-13">
             <TabsTrigger value="universities" className="flex items-center gap-1 text-xs">
               <University className="h-3 w-3" />
               الجامعات
@@ -872,9 +958,13 @@ const Admin = () => {
               <Users className="h-3 w-3" />
               الدكاترة
             </TabsTrigger>
+            <TabsTrigger value="main-services" className="flex items-center gap-1 text-xs">
+              <Star className="h-3 w-3" />
+              خدمات رئيسية
+            </TabsTrigger>
             <TabsTrigger value="services" className="flex items-center gap-1 text-xs">
               <Briefcase className="h-3 w-3" />
-              الخدمات
+              خدمات إضافية
             </TabsTrigger>
             <TabsTrigger value="summaries" className="flex items-center gap-1 text-xs">
               <FileText className="h-3 w-3" />
@@ -1558,7 +1648,118 @@ const Admin = () => {
             <ProfessorRequestsTab />
           </TabsContent>
 
-          {/* Services Tab */}
+          {/* Main Services Tab */}
+          <TabsContent value="main-services" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Plus className="h-5 w-5" />
+                  إضافة خدمة رئيسية جديدة
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid md:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label>عنوان الخدمة</Label>
+                    <Input
+                      value={mainServiceForm.title}
+                      onChange={(e) => setMainServiceForm({...mainServiceForm, title: e.target.value})}
+                      placeholder="تقييم الدكاترة"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>الأيقونة</Label>
+                    <Select
+                      value={mainServiceForm.icon}
+                      onValueChange={(value) => setMainServiceForm({...mainServiceForm, icon: value})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Users">Users</SelectItem>
+                        <SelectItem value="Calculator">Calculator</SelectItem>
+                        <SelectItem value="BookOpen">BookOpen</SelectItem>
+                        <SelectItem value="Award">Award</SelectItem>
+                        <SelectItem value="FileText">FileText</SelectItem>
+                        <SelectItem value="HeadphonesIcon">HeadphonesIcon</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>الرابط</Label>
+                    <Input
+                      value={mainServiceForm.link}
+                      onChange={(e) => setMainServiceForm({...mainServiceForm, link: e.target.value})}
+                      placeholder="/professors"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>ترتيب العرض</Label>
+                    <Input
+                      type="number"
+                      value={mainServiceForm.display_order}
+                      onChange={(e) => setMainServiceForm({...mainServiceForm, display_order: parseInt(e.target.value) || 0})}
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label>وصف الخدمة</Label>
+                  <Textarea
+                    value={mainServiceForm.description}
+                    onChange={(e) => setMainServiceForm({...mainServiceForm, description: e.target.value})}
+                    placeholder="وصف مفصل للخدمة"
+                  />
+                </div>
+                <Button onClick={addMainService} className="bg-gradient-primary hover:opacity-90">
+                  إضافة الخدمة الرئيسية
+                </Button>
+              </CardContent>
+            </Card>
+
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {mainServices.map((service) => (
+                <Card key={service.id}>
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <CardTitle className="text-lg">{service.title}</CardTitle>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className="text-sm text-muted-foreground">{service.icon}</span>
+                          <span className="text-xs text-muted-foreground">• الترتيب: {service.display_order}</span>
+                        </div>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button
+                          size="sm"
+                          variant={service.is_active ? "default" : "outline"}
+                          onClick={() => toggleMainServiceStatus(service.id, service.is_active)}
+                        >
+                          {service.is_active ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => deleteMainService(service.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <p className="text-sm text-muted-foreground">{service.description}</p>
+                      <p className="text-xs text-muted-foreground">الرابط: {service.link}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
+
+          {/* Additional Services Tab */}
           <TabsContent value="services" className="space-y-6">
             <Card>
               <CardHeader>

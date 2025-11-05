@@ -32,7 +32,7 @@ const HeroSection = () => {
                 ابدأ التقييم الآن
               </a>
             </Button>
-            <Button size="lg" variant="outline" className="border-white text-white hover:bg-white hover:text-primary" asChild>
+            <Button size="lg" variant="outline" className="bg-white/20 backdrop-blur-sm border-white/40 text-white hover:bg-white hover:text-primary shadow-large" asChild>
               <a href="/gpa">
                 <Calculator className="w-5 h-5 ml-2" />
                 احسب معدلك
