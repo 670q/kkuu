@@ -31,6 +31,23 @@ interface Profile {
   is_admin: boolean;
 }
 
+interface University {
+  id: string;
+  name: string;
+}
+
+interface College {
+  id: string;
+  name: string;
+  university_id: string;
+}
+
+interface Department {
+  id: string;
+  name: string;
+  college_id: string;
+}
+
 const Summaries = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -38,12 +55,18 @@ const Summaries = () => {
   const [selectedCollege, setSelectedCollege] = useState('all');
   const [selectedDepartment, setSelectedDepartment] = useState('all');
   const [summaries, setSummaries] = useState<Summary[]>([]);
+  const [universities, setUniversities] = useState<University[]>([]);
+  const [colleges, setColleges] = useState<College[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
     fetchSummaries();
+    fetchUniversities();
+    fetchColleges();
+    fetchDepartments();
     checkAdminStatus();
   }, []);
 
@@ -81,6 +104,48 @@ const Summaries = () => {
       console.error('Error fetching summaries:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchUniversities = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('universities')
+        .select('id, name')
+        .order('name');
+
+      if (error) throw error;
+      setUniversities(data || []);
+    } catch (error) {
+      console.error('Error fetching universities:', error);
+    }
+  };
+
+  const fetchColleges = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('colleges')
+        .select('id, name, university_id')
+        .order('name');
+
+      if (error) throw error;
+      setColleges(data || []);
+    } catch (error) {
+      console.error('Error fetching colleges:', error);
+    }
+  };
+
+  const fetchDepartments = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('departments')
+        .select('id, name, college_id')
+        .order('name');
+
+      if (error) throw error;
+      setDepartments(data || []);
+    } catch (error) {
+      console.error('Error fetching departments:', error);
     }
   };
 
@@ -154,28 +219,27 @@ const Summaries = () => {
     return ['all', ...Array.from(new Set(subjects))];
   };
 
-  const getUniqueUniversities = () => {
-    const universities = summaries.map(s => s.universities?.name).filter(Boolean);
-    return ['all', ...Array.from(new Set(universities))];
+  const getFilteredColleges = () => {
+    if (selectedUniversity === 'all') return colleges;
+    
+    const selectedUni = universities.find(u => u.name === selectedUniversity);
+    if (!selectedUni) return colleges;
+    
+    return colleges.filter(c => c.university_id === selectedUni.id);
   };
 
-  const getUniqueColleges = () => {
-    const colleges = summaries
-      .filter(s => selectedUniversity === 'all' || s.universities?.name === selectedUniversity)
-      .map(s => s.colleges?.name)
-      .filter(Boolean);
-    return ['all', ...Array.from(new Set(colleges))];
-  };
-
-  const getUniqueDepartments = () => {
-    const departments = summaries
-      .filter(s => 
-        (selectedUniversity === 'all' || s.universities?.name === selectedUniversity) &&
-        (selectedCollege === 'all' || s.colleges?.name === selectedCollege)
-      )
-      .map(s => s.departments?.name)
-      .filter(Boolean);
-    return ['all', ...Array.from(new Set(departments))];
+  const getFilteredDepartments = () => {
+    if (selectedCollege === 'all') {
+      const filteredColleges = getFilteredColleges();
+      return departments.filter(d => 
+        filteredColleges.some(c => c.id === d.college_id)
+      );
+    }
+    
+    const selectedCol = colleges.find(c => c.name === selectedCollege);
+    if (!selectedCol) return departments;
+    
+    return departments.filter(d => d.college_id === selectedCol.id);
   };
 
   const filteredSummaries = summaries.filter(summary => {
@@ -238,7 +302,10 @@ const Summaries = () => {
                 setSelectedCollege('all');
                 setSelectedDepartment('all');
               }}
-              options={getUniqueUniversities().map(u => ({ value: u, label: u === 'all' ? 'جميع الجامعات' : u }))}
+              options={[
+                { value: 'all', label: 'جميع الجامعات' },
+                ...universities.map(u => ({ value: u.name, label: u.name }))
+              ]}
               placeholder="اختر الجامعة"
               searchPlaceholder="ابحث عن جامعة..."
               emptyMessage="لا توجد نتائج"
@@ -250,7 +317,10 @@ const Summaries = () => {
                 setSelectedCollege(value);
                 setSelectedDepartment('all');
               }}
-              options={getUniqueColleges().map(c => ({ value: c, label: c === 'all' ? 'جميع الكليات' : c }))}
+              options={[
+                { value: 'all', label: 'جميع الكليات' },
+                ...getFilteredColleges().map(c => ({ value: c.name, label: c.name }))
+              ]}
               placeholder="اختر الكلية"
               searchPlaceholder="ابحث عن كلية..."
               emptyMessage="لا توجد نتائج"
@@ -259,7 +329,10 @@ const Summaries = () => {
             <SearchableSelect
               value={selectedDepartment}
               onValueChange={setSelectedDepartment}
-              options={getUniqueDepartments().map(d => ({ value: d, label: d === 'all' ? 'جميع الأقسام' : d }))}
+              options={[
+                { value: 'all', label: 'جميع الأقسام' },
+                ...getFilteredDepartments().map(d => ({ value: d.name, label: d.name }))
+              ]}
               placeholder="اختر القسم"
               searchPlaceholder="ابحث عن قسم..."
               emptyMessage="لا توجد نتائج"
